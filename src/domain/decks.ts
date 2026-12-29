@@ -20,6 +20,16 @@ export const DECKS: readonly DeckInfo[] = [
     ink: "#1F7FB8",
     cuts: 5,
   },
+  {
+    id: "juicio",
+    name: "El juicio",
+    about: "Casos cortos, ustedes juzgan",
+    ink: "#5B3A9E",
+    cuts: 6,
+  },
+  { id: "conspiranoia", name: "Conspiranoia", about: "Creer o no creer", ink: "#3F6B1F", cuts: 7 },
+  { id: "pochoclo", name: "Pochoclo", about: "Pelis, series y dibujitos", ink: "#B94E12", cuts: 8 },
+  { id: "politica", name: "Política", about: "La grieta, sobre la mesa", ink: "#3A4654", cuts: 9 },
 ];
 
 export const DECK_IDS = DECKS.map((d) => d.id);

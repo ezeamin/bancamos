@@ -46,9 +46,15 @@ export function Naipe({
 }
 
 export function MiniNaipe({ deckId }: { deckId: string }) {
+  const { cuts } = deckOf(deckId);
+  const cut = Math.min(3, 26 / (2 * cuts)); // many breaks have to fit in a tiny frame
   return (
-    <span className="mini" style={inkStyle(deckId)} aria-hidden>
-      <Pinta cuts={deckOf(deckId).cuts} />
+    <span
+      className="mini"
+      style={{ ...inkStyle(deckId), "--cut": `${cut}px` } as CSSProperties}
+      aria-hidden
+    >
+      <Pinta cuts={cuts} />
     </span>
   );
 }
