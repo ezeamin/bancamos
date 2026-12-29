@@ -1,4 +1,5 @@
 import { actionSchema, type Action, type ActionResult } from "@/domain/actions";
+import type { Room } from "@/domain/types";
 import { GameError } from "@/server/errors";
 import { auth } from "@/server/firebase";
 import * as game from "@/server/game";
@@ -6,7 +7,11 @@ import { limit } from "@/server/limits";
 
 const MINUTE = 60_000;
 
-async function run(uid: string, ip: string, a: Action): Promise<{ code: string } | void> {
+async function run(
+  uid: string,
+  ip: string,
+  a: Action,
+): Promise<{ code?: string; room?: Room | null } | void> {
   switch (a.type) {
     case "hello":
       return;
@@ -33,7 +38,8 @@ async function run(uid: string, ip: string, a: Action): Promise<{ code: string }
     case "bot":
       return game.botVote(uid, a.code, a.seq, a.uid);
     case "reveal":
-      return game.reveal(a.code, a.seq);
+      await game.reveal(a.code, a.seq);
+      return { room: await game.look(uid, a.code) };
     case "restart":
       return game.restart(uid, a.code);
     case "claim":

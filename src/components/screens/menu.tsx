@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { muteSound, sound, unlockSound } from "@/client/sound";
 import { useStored } from "@/client/storage";
 import { Avatar } from "@/components/ui/avatar";
 import { Sheet } from "@/components/ui/sheet";
@@ -23,6 +24,16 @@ export function Menu({
   const close = () => {
     setSure("");
     onClose();
+  };
+  const toggleSound = () => {
+    if (muted === "1") {
+      setMuted("");
+      unlockSound();
+      sound.win(); // so you hear that it is back
+    } else {
+      setMuted("1");
+      muteSound();
+    }
   };
   /** First tap asks, second tap does it. */
   const confirm = (key: string, run: () => void) => () => (sure === key ? run() : setSure(key));
@@ -58,7 +69,7 @@ export function Menu({
         ))}
       </ul>
       <div className="menu-actions">
-        <button type="button" onClick={() => setMuted(muted === "1" ? "" : "1")}>
+        <button type="button" onClick={toggleSound}>
           {muted === "1" ? "Activar sonidos" : "Silenciar sonidos"}
         </button>
         {isHost && room.phase !== "lobby" && (

@@ -35,7 +35,7 @@ export type Table = {
 };
 
 export function RoomScreen({ config, code }: { config: WebConfig; code: string }) {
-  const { seat, uid, room, players, myVote } = useRoom(config, code);
+  const { seat, uid, room, players, myVote, catchUp } = useRoom(config, code);
   const [toast, setToast] = useState("");
   const [menu, setMenu] = useState(false);
   useWakeLock(seat === "in");
@@ -49,7 +49,8 @@ export function RoomScreen({ config, code }: { config: WebConfig; code: string }
   const send = useCallback(
     async (action: Verb) => {
       try {
-        await act(config, { ...action, code } as Action);
+        const { room } = await act(config, { ...action, code } as Action);
+        if (room) catchUp(room);
         return true;
       } catch (e) {
         // a phone that asks late lost nothing: the table already moved on
@@ -57,7 +58,7 @@ export function RoomScreen({ config, code }: { config: WebConfig; code: string }
         return false;
       }
     },
-    [config, code],
+    [config, code, catchUp],
   );
 
   const table = useMemo<Table | null>(() => {
@@ -181,7 +182,7 @@ function Join({ config, code }: { config: WebConfig; code: string }) {
           />
         </label>
         <p className="fine" role="status">
-          {error || "Sin cuenta. Para mayores de 18."}
+          {error}
         </p>
         <div className="dock">
           <Button type="submit" busy={busy}>

@@ -66,7 +66,7 @@ export function Summary({ table }: { table: Table }) {
           <>
             <p className="lead tight">Coincidiste con la mesa</p>
             <motion.h1
-              className="wide total"
+              className={`wide total ${pct === 100 ? "full" : ""}`}
               aria-label={`${pct}%`}
               initial={{ scale: 0.4 }}
               animate={{ scale: [0.4, 1, 1, 1.16, 1] }}

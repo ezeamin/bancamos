@@ -37,7 +37,7 @@ const topbar = (right) => `<div class="top"><span class="glass pill">QMTR</span>
 const s1 = `<section class="ph felt">${status}
   <div class="hero"><h1 class="wide">¿Bancás<br>o no<br>bancás?</h1><p>Sale una frase. Todos votan desde su celular. Después, a defender lo que votaste.</p></div>
   <div class="stackcards">${card("muy-argento", "Muy argento", 5, "", "k1")}${card("polemica", "Polémica", 1, "", "k2")}${card("la-banda", "La banda", 0, "Irte de un cumpleaños sin saludar a nadie.", "k3")}</div>
-  <div class="foot"><div class="input solid"><span>Tu nombre</span>Caro</div><div class="pair"><span class="btn white">Unirme</span><span class="btn gold">Crear sala</span></div><small>Sin cuenta. Para mayores de 18.</small></div></section>`;
+  <div class="foot"><div class="input solid"><span>Tu nombre</span>Caro</div><div class="pair"><span class="btn white">Unirme</span><span class="btn gold">Crear sala</span></div></div></section>`;
 
 const deckRow = (id, name, n, on) => `<div class="deckrow ${on ? "on" : ""}" style="--ink:${DECK_INK[id]};--paper:#fff"><span class="mini">${pinta(n)}</span><b>${name}</b><span class="check">${on ? "✓" : ""}</span></div>`;
 const s2 = `<section class="ph felt">${status}

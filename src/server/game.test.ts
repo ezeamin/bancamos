@@ -230,6 +230,18 @@ describe("security rules", () => {
   });
 });
 
+describe("the room that travels with an answer", () => {
+  it("shows the reveal to whoever sits at the table, and nothing to the rest", async () => {
+    const code = await table("k1", "k2");
+    const { seq } = await start(code, "k1");
+    await Promise.all(["k1", "k2"].map((u) => game.vote(u, code, seq, true)));
+    const seen = await game.look("k1", code);
+    expect(seen).toMatchObject({ phase: "reveal", seq });
+    expect(seen).not.toHaveProperty("expiresAt");
+    expect(await game.look("stranger", code)).toBeNull();
+  });
+});
+
 describe("totals per card", () => {
   it("adds up votes once per reveal, and phones cannot read them", async () => {
     const code = await table("s1", "s2", "s3");

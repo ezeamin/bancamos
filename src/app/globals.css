@@ -65,7 +65,7 @@ input:focus-visible {
   max-width: 480px;
   height: 100dvh;
   margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 22px var(--bottom);
+  padding: max(16px, calc(env(safe-area-inset-top) + 8px)) 22px var(--bottom);
   display: flex;
   flex-direction: column;
 }
@@ -89,7 +89,9 @@ input:focus-visible {
   justify-content: center;
 }
 .scroll {
+  overflow-x: hidden;
   overflow-y: auto;
+  touch-action: pan-y;
   margin: 0 -22px;
   padding: 0 22px 12px;
   scrollbar-width: none;
@@ -452,25 +454,20 @@ h1.code {
   position: relative;
   z-index: 20;
 }
-.pill {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 99px;
-  font-weight: 780;
-  font-size: 17px;
-  letter-spacing: 0.02em;
+.gear {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
   background: linear-gradient(160deg, #ffffff4d, #ffffff14 45%, #ffffff26);
-  backdrop-filter: blur(7px) saturate(1.7);
   box-shadow:
     inset 1.5px 1.5px 1px #ffffff8c,
     inset -1.5px -1.5px 1px #ffffff4d,
     0 8px 20px #00000038;
 }
-.pill svg {
-  width: 16px;
+.gear svg {
+  width: 25px;
 }
 .count {
   font-weight: 680;
@@ -775,7 +772,13 @@ h1.code {
   flex: none;
   height: 86px;
   margin: 0 -8px;
-  color: #fff !important;
+  color: #fff;
+  border-radius: 99px;
+  background: linear-gradient(160deg, #ffffff38, #ffffff14 45%, #ffffff24);
+  box-shadow:
+    inset 0 0 0 1.5px #ffffff59,
+    inset 0 2px 3px #ffffff40,
+    0 10px 24px #00000033;
 }
 .vote-bar.closed {
   opacity: 0.55;
@@ -852,12 +855,14 @@ h1.code {
   flex: 1;
   min-height: 0;
   position: relative;
-  margin: 6px -22px 0;
+  margin: 6px -12px 0;
 }
 .halves {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  border-radius: 34px;
+  isolation: isolate;
 }
 .half {
   position: absolute;
@@ -955,8 +960,8 @@ h1.code {
 .phrase {
   position: absolute;
   z-index: 3;
-  left: 22px;
-  right: 22px;
+  left: 14px;
+  right: 14px;
   top: clamp(64px, var(--seam, 50%), calc(100% - 64px));
   translate: 0 -50%;
   background: #fff;
@@ -1032,10 +1037,13 @@ h1.code {
   align-items: center;
 }
 h1.total {
-  font-size: clamp(104px, 35vw, 156px);
+  font-size: clamp(92px, 31vw, 138px);
   color: var(--yes);
   font-variant-numeric: tabular-nums;
   margin: 2px 0 8px;
+}
+h1.total.full {
+  font-size: clamp(78px, 26vw, 116px);
 }
 h2.small-title {
   font-size: 27px;
@@ -1138,13 +1146,11 @@ h2.small-title {
 .debug-strip {
   position: fixed;
   z-index: 90;
-  inset: 0 0 auto;
-  padding: calc(env(safe-area-inset-top) + 1px) 0 1px;
-  background: #fff;
-  color: var(--ink-text);
+  inset: auto 0 max(1px, calc(env(safe-area-inset-bottom) - 15px));
+  color: #ffffffb8;
   font-size: 11px;
   line-height: 15px;
-  font-weight: 700;
+  font-weight: 650;
   text-align: center;
   pointer-events: none;
 }

@@ -107,7 +107,7 @@ export function Home({ config }: { config: WebConfig }) {
                 <Button onClick={() => go("decks")}>Crear sala</Button>
               </div>
               <p className="fine" role="status">
-                {error || "Sin cuenta. Para mayores de 18."}
+                {error}
               </p>
             </form>
           </motion.div>

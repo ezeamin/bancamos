@@ -19,11 +19,16 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
+  // Safari's engine needs `pnpm exec playwright install webkit`, so it only runs locally
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" } },
+    ...(process.env.CI ? [] : [{ name: "webkit", use: { browserName: "webkit" as const } }]),
+  ],
   use: {
     baseURL: `http://localhost:${PORT}`,
     // CI has no GPU: three phones drawing glass in software miss the 10 second clock.
     // There it covers the version without WebGL; local runs cover the glass.
-    launchOptions: { args: process.env.CI ? ["--disable-gpu", "--disable-webgl"] : [] },
+    launchOptions: process.env.CI ? { args: ["--disable-gpu", "--disable-webgl"] } : {},
   },
   // started in order: the second one reuses the build of the first
   webServer: [

@@ -322,6 +322,18 @@ export async function reveal(code: string, seq: number) {
   });
 }
 
+/**
+ * The room as its players may see it. Travels with the answer to "reveal", because a phone's live
+ * connection can stall (iPhones do) and the table must move on anyway.
+ */
+export async function look(uid: string, code: string): Promise<Room | null> {
+  const [roomSnap, seat] = await db.getAll(roomRef(code), playersRef(code).doc(uid));
+  if (seat!.get("status") !== "in") return null;
+  const room: Partial<Stored<Room>> = { ...readRoom(roomSnap!) };
+  delete room.expiresAt;
+  return room as Room;
+}
+
 /** Back to the lobby with the same people, names and decks. */
 export async function restart(uid: string, code: string) {
   await db.runTransaction(async (tx) => {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isCode } from "./rules";
+import type { Room } from "./types";
 
 const code = z.string().refine(isCode, "code");
 const seq = z.number().int().min(0);
@@ -28,5 +29,5 @@ export const actionSchema = z.discriminatedUnion("type", [
 
 export type Action = z.infer<typeof actionSchema>;
 export type ActionResult =
-  | { ok: true; now: number; code?: string }
+  | { ok: true; now: number; code?: string; room?: Room | null }
   | { ok: false; now: number; error: string; message: string };

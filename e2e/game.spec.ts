@@ -111,6 +111,7 @@ test("a whole game: join, vote, reveal, ten rounds, results and rematch", async 
   await expect(caro.locator(".duo-card.best")).toContainText("67%");
   await expect(caro.locator(".duo-card.worst")).toContainText("50%");
   await shot(caro, "13-summary");
+  expect(await caro.locator(".scroll").evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
 
   await caro.getByRole("button", { name: "Jugar otra vez" }).click();
   await expect(caro.getByRole("button", { name: "Empezar con 3 jugadores" })).toBeEnabled();
@@ -149,4 +150,41 @@ test("test mode: one phone against simulated players", async ({ browser }) => {
     await shot(caro, `22-debug-reveal-${round}`, 3500);
     await caro.getByRole("button", { name: "Siguiente carta" }).click();
   }
+});
+
+test("the table moves on when the live connection stalls, and it sounds", async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(
+    browserName !== "webkit",
+    "Chromium streams updates: the request in flight cannot stall",
+  );
+  const caro = await phone(browser);
+  await caro.addInitScript(() => {
+    const w = window as unknown as { notes: string[] };
+    w.notes = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      w.notes.push(this.context.state);
+      start.call(this, when);
+    };
+  });
+  await caro.goto(DEBUG_URL);
+  await caro.getByLabel("Tu nombre").fill("Caro");
+  await caro.getByRole("button", { name: "Crear sala" }).click();
+  await expect(caro.getByRole("checkbox")).toHaveCount(6);
+  await caro.getByRole("button", { name: "Crear sala" }).click();
+  await caro.getByRole("button", { name: "Empezar con 6 jugadores" }).click();
+  await vote(caro, "No banco");
+  await caro.route(/Firestore\/Listen/, () => {}); // never answers
+  await expect(caro.locator(".half.no")).toBeVisible({ timeout: 16_000 });
+
+  // the connection comes back by itself
+  await caro.unroute(/Firestore\/Listen/);
+  await caro.getByRole("button", { name: "Siguiente carta" }).click();
+  await expect(caro.getByText("Carta 2 de 10")).toBeVisible({ timeout: 45_000 });
+  const notes = await caro.evaluate(() => (window as unknown as { notes: string[] }).notes);
+  expect(notes.length).toBeGreaterThan(5);
+  expect(notes.at(-1)).toBe("running");
 });

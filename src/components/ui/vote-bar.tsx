@@ -1,5 +1,4 @@
 "use client";
-import { GlassCard } from "@/components/liquid-glass/glass-card";
 import { GlassLens } from "@/components/liquid-glass/glass-lens";
 import { Thumb } from "./thumb";
 
@@ -14,12 +13,8 @@ export function VoteBar({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <GlassCard
-      tint={0.12}
-      blur={4}
-      optics={{ tintColor: "#ffffff", borderColor: "#ffffff", borderAlpha: 0.5 }}
-      className={`vote-bar rounded-full ${disabled ? "closed" : ""}`}
-    >
+    // No backdrop blur here: Safari kept showing the previous screen through it.
+    <div className={`vote-bar ${disabled ? "closed" : ""}`}>
       <div role="radiogroup" aria-label="Tu voto" className="vote-track relative isolate">
         <GlassLens value={value === null ? null : String(value)} orientation="horizontal" />
         {[false, true].map((side) => {
@@ -43,6 +38,6 @@ export function VoteBar({
           );
         })}
       </div>
-    </GlassCard>
+    </div>
   );
 }
