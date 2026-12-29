@@ -17,9 +17,13 @@ export function Sheet({
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  // Only when it opens: the table redraws every few seconds, and taking the focus again would
+  // close the keyboard of whoever is typing in here.
+  useEffect(() => {
+    if (open) panel.current?.focus();
+  }, [open]);
   useEffect(() => {
     if (!open) return;
-    panel.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
