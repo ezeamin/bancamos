@@ -69,7 +69,7 @@ function Percent({ value, run }: { value: number; run: boolean }) {
 }
 
 export function Reveal({ table }: { table: Table }) {
-  const { room, uid, who, isHost, host, seated, send } = table;
+  const { room, uid, who, isHost, seated, send } = table;
   const last = room.history.at(-1)!;
   const t = tally(last.votes);
   const verdict = verdictFor(uid, last.votes);
@@ -277,9 +277,7 @@ export function Reveal({ table }: { table: Table }) {
         ) : stale ? (
           <Button onClick={() => send({ type: "claim" })}>Tomar la posta</Button>
         ) : (
-          <p className="waiting">
-            {lastRound ? "Última carta." : "A discutir."} Sigue {host?.name ?? "el anfitrión"}
-          </p>
+          <p className="waiting">Esperando anfitrión…</p>
         )}
       </div>
     </main>
