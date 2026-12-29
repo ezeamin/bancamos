@@ -12,10 +12,17 @@
   --yes: #ffc72c;
   --no: #e5354b;
   --ink: #0a2a21;
+  --top: 16px;
   --bottom: max(18px, env(safe-area-inset-bottom));
   color-scheme: dark;
 }
 
+/* iPhones blur whatever sits right under the status bar */
+@media (display-mode: standalone) {
+  :root {
+    --top: 28px;
+  }
+}
 /* An icon added while the status bar was see-through: iPhones do not paint the last 62px of the
    screen (WebKit bug 313800), so there is already plenty of room under the buttons. */
 :root.short-page {
@@ -31,7 +38,11 @@ body {
   color: #fff;
   min-height: 100dvh;
   overflow: hidden;
-  background: radial-gradient(120% 60% at 50% 38%, #1b7d64 0%, #0f5341 48%, #082f25 100%) fixed;
+  /* starts in the colour iPhones give the status bar (the page's own), so there is no seam */
+  background:
+    linear-gradient(var(--felt-deep), transparent 190px) fixed,
+    radial-gradient(120% 60% at 50% 38%, #1b7d64 0%, #0f5341 48%, var(--felt-deep) 100%) fixed
+      var(--felt-deep);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
@@ -71,7 +82,7 @@ input:focus-visible {
   max-width: 480px;
   height: 100dvh;
   margin: 0 auto;
-  padding: max(16px, calc(env(safe-area-inset-top) + 2px)) 22px var(--bottom);
+  padding: max(var(--top), calc(env(safe-area-inset-top) + 2px)) 22px var(--bottom);
   display: flex;
   flex-direction: column;
 }
@@ -736,7 +747,7 @@ h1.code {
   font-size: 27px;
   padding: 11px 18px;
   border-radius: 14px;
-  border: 4px solid currentColor;
+  border: 4px solid var(--ink-text);
 }
 .stamp.yes {
   right: 24px;
