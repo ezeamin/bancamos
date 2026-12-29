@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   title: { default: "¿Bancás o no bancás?", template: "%s | Bancamos" },
   description: "Sale una frase, todos votan desde su celular y se revela quién banca y quién no.",
   applicationName: "Bancamos",
-  appleWebApp: { capable: true, title: "Bancamos", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Bancamos", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

@@ -2,7 +2,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { encode } from "uqr";
-import { quick } from "@/client/motion";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DeckPicker } from "@/components/ui/deck-picker";
@@ -67,10 +66,10 @@ export function Lobby({ table }: { table: Table }) {
               <motion.li
                 key={p.uid}
                 layout
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={quick}
+                initial={{ scale: 0, rotate: -40 }}
+                animate={{ scale: 1, rotate: 0 }}
+                exit={{ scale: 0, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 420, damping: 15 }}
               >
                 <Avatar player={p} className="big" />
                 <span>{p.uid === table.uid ? "Vos" : p.name}</span>

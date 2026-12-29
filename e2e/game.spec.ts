@@ -73,7 +73,7 @@ test("a whole game: join, vote, reveal, ten rounds, results and rematch", async 
       await vote(caro, "Banco");
       await vote(nico, "Banco");
       // Juli lets the clock run out: it bounces and the table reveals by itself
-      await expect(caro.locator("[data-hurry]").first()).toBeVisible();
+      await expect(caro.locator("[data-bounce]").first()).toBeVisible();
       await shot(caro, "09-hurry", 150);
       await expect(juli.locator(".half.yes")).toBeVisible();
       for (const [i, ms] of [150, 500, 700, 900, 700].entries()) {

@@ -1,9 +1,8 @@
 "use client";
-import { AnimatePresence, animate, motion } from "motion/react";
+import { AnimatePresence, animate, motion, useAnimate } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { serverNow } from "@/client/api";
-import { celebrate } from "@/client/fx";
-import { SETTLE, glide, quick, reveal } from "@/client/motion";
+import { celebrate, drizzle } from "@/client/fx";
 import { buzz, sound } from "@/client/sound";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -27,14 +26,14 @@ const VERDICT: Record<Verdict, { title: string; sub: (t: Tally) => string; mood:
   empty: { title: "Se durmieron", sub: () => "No votó nadie", mood: "tie" },
 };
 
-// meet: the halves close over the card. settle: they slide to the real result. verdict: how you did.
-const STEPS = ["meet", "settle", "verdict", "done"] as const;
-const AT = [0, 750, 2300, 4700];
+// slam: the halves crash. pull: they wrestle. settle: the real result. verdict: how you did.
+const STEPS = ["slam", "pull", "settle", "verdict", "done"] as const;
+const AT = [0, 620, 1750, 2650, 4900];
 
 function useSteps(startedAt: number) {
   // Someone who reloads later goes straight to the result.
-  const [step, setStep] = useState(() => (serverNow() - startedAt > 7000 ? 3 : 0));
-  const skipped = useRef(step === 3);
+  const [step, setStep] = useState(() => (serverNow() - startedAt > 7000 ? 4 : 0));
+  const skipped = useRef(step === 4);
   useEffect(() => {
     if (skipped.current) return;
     const timers = AT.map((ms, i) => setTimeout(() => setStep(i), ms));
@@ -48,7 +47,8 @@ function Percent({ value, run }: { value: number; run: boolean }) {
   useEffect(() => {
     if (!run) return;
     const count = animate(0, value, {
-      ...reveal,
+      duration: 0.75,
+      ease: "easeOut",
       onUpdate: (v) => {
         if (ref.current) ref.current.textContent = `${Math.round(v)}%`;
       },
@@ -60,9 +60,8 @@ function Percent({ value, run }: { value: number; run: boolean }) {
       ref={ref}
       className="pct wide"
       aria-label={`${value}%`}
-      initial={false}
-      animate={{ opacity: run ? 1 : 0 }}
-      transition={quick}
+      animate={run ? { scale: [0.5, 1.18, 1] } : { scale: 0.5, opacity: 0.001 }}
+      transition={{ duration: 0.75, times: [0, 0.7, 1] }}
     >
       {run ? "0%" : ""}
     </motion.span>
@@ -78,12 +77,13 @@ export function Reveal({ table }: { table: Table }) {
   const mine = last.votes[uid];
   const { step, name, skipped } = useSteps(room.updatedAt);
   const [busy, setBusy] = useState(false);
+  const [scope, shake] = useAnimate<HTMLDivElement>();
+  const [stale, setStale] = useState(false);
   // The names keep clear of the card between the halves, however long its text is.
   const [gap, setGap] = useState(46);
   const measure = useCallback((el: HTMLElement | null) => {
     if (el) setGap(Math.round(el.offsetHeight / 2) + 20);
   }, []);
-  const [stale, setStale] = useState(false);
 
   // Where the two colours meet, as % of the height taken by "banca".
   const seam =
@@ -94,29 +94,40 @@ export function Reveal({ table }: { table: Table }) {
           ? 100
           : 0
         : Math.min(63, Math.max(37, t.yesPct));
-  const top = name === "meet" ? 50 : seam;
+  const top = name === "slam" ? 50 : name === "pull" ? [50, 57, 44, 60, 41, 55, 50] : seam;
 
   useEffect(() => {
     if (skipped.current) return;
-    if (name === "meet") {
-      const close = setTimeout(() => {
+    if (name === "slam") {
+      const crash = setTimeout(() => {
         sound.slam();
-        buzz(40);
+        buzz(60);
+        void shake(
+          scope.current,
+          { x: [0, -13, 12, -8, 6, 0], y: [0, 7, -6, 3, 0] },
+          { duration: 0.4 },
+        );
       }, 260);
-      return () => clearTimeout(close);
+      return () => clearTimeout(crash);
     }
-    if (name === "settle") sound.drum();
+    if (name === "pull") sound.drum();
+    if (name === "settle") {
+      sound.slam();
+      buzz(35);
+    }
     if (name === "verdict") {
       if (v.mood === "win") {
         celebrate(mine ?? true, verdict === "unanimous");
         sound.win();
         buzz([30, 50, 30, 50, 70]);
       } else if (v.mood === "lose") {
+        drizzle();
         sound.lose();
         buzz([110, 60, 110]);
+        void shake(scope.current, { rotate: [0, -1.6, 1.5, -1, 0.6, 0] }, { duration: 0.5 });
       } else sound.tie();
     }
-  }, [name, v.mood, verdict, mine, skipped]);
+  }, [name, v.mood, verdict, mine, scope, shake, skipped]);
 
   // If the host vanished, anybody can take over.
   useEffect(() => {
@@ -126,7 +137,7 @@ export function Reveal({ table }: { table: Table }) {
     return () => clearInterval(timer);
   }, [room.updatedAt]);
 
-  const shown = step >= 1;
+  const shown = step >= 2;
   const lastRound = room.round >= ROUNDS;
   const late = seated.filter((p) => !(p.uid in last.votes) && p.votedSeq !== room.seq);
 
@@ -139,13 +150,22 @@ export function Reveal({ table }: { table: Table }) {
         aria-label={yes ? "Banca" : "No banca"}
         initial={{ y: yes ? "-105%" : "105%" }}
         animate={{ y: 0 }}
-        transition={{ duration: 0.4, ease: SETTLE }}
+        transition={{ duration: 0.28, ease: "easeIn" }}
       >
         <div className="half-in">
           <div className={`score ${winner ? "winner" : ""}`}>
             <Percent value={yes ? t.yesPct : t.noPct} run={shown} />
             <span className="score-label">
-              <Thumb down={!yes} />
+              <motion.span
+                animate={
+                  shown && winner
+                    ? { rotate: [0, -18, 14, -8, 0], scale: [1, 1.4, 1.2, 1.3, 1.2] }
+                    : {}
+                }
+                transition={{ duration: 0.7, delay: 0.5 }}
+              >
+                <Thumb down={!yes} />
+              </motion.span>
               {yes ? "Banca" : "No banca"}
             </span>
           </div>
@@ -159,9 +179,14 @@ export function Reveal({ table }: { table: Table }) {
                   <motion.li
                     key={id}
                     className={me ? "chip me" : "chip"}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...quick, delay: 0.55 + i * 0.05 }}
+                    initial={{ scale: 0, y: 26 }}
+                    animate={{ scale: 1, y: 0 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 480,
+                      damping: 15,
+                      delay: 0.12 + i * 0.06,
+                    }}
                   >
                     <Avatar player={p} />
                     {me ? "Vos" : p.name}
@@ -177,21 +202,25 @@ export function Reveal({ table }: { table: Table }) {
   return (
     <main className="screen reveal">
       <TopBar table={table} />
-      <div className="arena" style={{ "--gap": `${gap}px` } as React.CSSProperties}>
+      <div className="arena" ref={scope} style={{ "--gap": `${gap}px` } as React.CSSProperties}>
         <motion.div
           className="halves"
           initial={{ "--seam": "50%" } as never}
-          animate={{ "--seam": `${top}%` } as never}
-          transition={reveal}
+          animate={{ "--seam": Array.isArray(top) ? top.map((x) => `${x}%`) : `${top}%` } as never}
+          transition={
+            name === "pull"
+              ? { duration: 1.1, ease: "easeInOut" }
+              : { type: "spring", stiffness: 210, damping: 13 }
+          }
         >
           {side(true)}
           {side(false)}
           <motion.p
-            className="phrase"
             ref={measure}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ ...quick, delay: 0.3 }}
+            className="phrase"
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: "spring", stiffness: 420, damping: 16, delay: 0.24 }}
           >
             {last.card.text}
           </motion.p>
@@ -205,14 +234,15 @@ export function Reveal({ table }: { table: Table }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, ease: "easeInOut" }}
+            transition={{ duration: 0.35, ease: "easeInOut" }}
           >
             <motion.div
               className={`verdict ${v.mood}`}
               role="status"
-              initial={{ y: 18 }}
-              animate={{ y: 0 }}
-              transition={glide}
+              initial={{ scale: 0, rotate: v.mood === "lose" ? 16 : -16 }}
+              animate={{ scale: 1, rotate: v.mood === "lose" ? 4 : -4 }}
+              exit={{ scale: 0.3, y: 260, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 380, damping: 14 }}
             >
               <b className="wide">{v.title}</b>
               <span>{v.sub(t)}</span>
@@ -223,8 +253,8 @@ export function Reveal({ table }: { table: Table }) {
 
       <div className="reveal-foot">
         <div className={`recap ${v.mood}`}>
-          <b>{step >= 2 ? v.title : "¿Quién banca?"}</b>
-          {step >= 1 && late.length > 0 && (
+          <b>{step >= 3 ? v.title : "¿Quién banca?"}</b>
+          {step >= 2 && late.length > 0 && (
             <small>
               {late.length === 1 && late[0]!.uid !== uid
                 ? `${late[0]!.name} no llegó a votar`
@@ -235,7 +265,7 @@ export function Reveal({ table }: { table: Table }) {
         {isHost ? (
           <Button
             busy={busy}
-            disabled={step < 2}
+            disabled={step < 3}
             onClick={async () => {
               setBusy(true);
               await send({ type: "next", seq: room.seq });

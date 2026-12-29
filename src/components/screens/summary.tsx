@@ -2,7 +2,6 @@
 import { animate, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { celebrate } from "@/client/fx";
-import { glide, quick } from "@/client/motion";
 import { buzz, sound } from "@/client/sound";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -68,16 +67,16 @@ export function Summary({ table }: { table: Table }) {
             <motion.h1
               className={`wide total ${pct === 100 ? "full" : ""}`}
               aria-label={`${pct}%`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={quick}
+              initial={{ scale: 0.4 }}
+              animate={{ scale: [0.4, 1, 1, 1.16, 1] }}
+              transition={{ duration: 1.9, times: [0, 0.2, 0.76, 0.86, 1] }}
             >
               <span ref={number}>0%</span>
             </motion.h1>
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ ...glide, delay: 1.4 }}
+              transition={{ delay: 1.5, type: "spring", stiffness: 300, damping: 20 }}
             >
               <h2 className="wide small-title">{title(pct)}</h2>
               <p className="lead tight">
@@ -95,9 +94,14 @@ export function Summary({ table }: { table: Table }) {
                   <motion.div
                     key={cls}
                     className={`duo-card ${cls}`}
-                    initial={{ y: 24, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ ...glide, delay: 1.6 + i * 0.12 }}
+                    initial={{ y: 80, rotate: i ? 14 : -14, opacity: 0 }}
+                    animate={{ y: 0, rotate: i ? 1.5 : -1.5, opacity: 1 }}
+                    transition={{
+                      delay: 1.8 + i * 0.18,
+                      type: "spring",
+                      stiffness: 260,
+                      damping: 15,
+                    }}
                   >
                     <Avatar player={who(o.uid)!} className="big" />
                     <small>{label}</small>
@@ -112,9 +116,9 @@ export function Summary({ table }: { table: Table }) {
               {others.map((o, i) => (
                 <motion.li
                   key={o.uid}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ ...quick, delay: 1.8 + i * 0.06 }}
+                  initial={{ opacity: 0, x: -24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 2.1 + i * 0.07 }}
                 >
                   <Avatar player={who(o.uid)!} />
                   <span className="bar-name">{who(o.uid)!.name}</span>
@@ -122,7 +126,12 @@ export function Summary({ table }: { table: Table }) {
                     <motion.i
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: o.pct / 100 }}
-                      transition={{ ...glide, duration: 0.8, delay: 1.9 + i * 0.06 }}
+                      transition={{
+                        delay: 2.2 + i * 0.07,
+                        type: "spring",
+                        stiffness: 110,
+                        damping: 14,
+                      }}
                     />
                   </span>
                   <b>{o.pct}%</b>
