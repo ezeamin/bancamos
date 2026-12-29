@@ -152,7 +152,7 @@ export const propuestaHtml = (decks) => {
         ["Región", "Los dos", "<code>us-east1</code> para Cloud Run y Firestore."],
         ["Cloud Run", "Los dos", "De 0 a 2 instancias, 1 CPU, 512 MB y CPU solo durante cada pedido."],
         ["Acceso de GitHub a GCP", "Freezer", "Identidad federada limitada a este repo y a la rama <code>main</code>."],
-        ["Publicación separada de la infraestructura", "Zancada", "<code>deploy.yml</code> publica la app. <code>infra.yml</code> aplica Terraform con tu aprobación."],
+        ["Publicación separada de la infraestructura", "Zancada", "<code>deploy.yml</code> publica la app. <code>infra.yml</code> aplica Terraform, también sin pedir nada."],
         ["Imágenes", "Zancada", "Se guardan las últimas 2 y se borran las de más de 7 días."],
         ["Presupuesto", "Zancada", "Avisos al 50, 90 y 100% de USD 5. Avisa, pero no corta el gasto."],
         ["Lista de mails permitidos", "Los dos la usan", "No va: entra cualquiera que tenga el código."],
@@ -178,8 +178,7 @@ export const propuestaHtml = (decks) => {
       ], ["20%"])}`),
 
     p("Qué queda en tus manos", "La app ya está hecha y se publica sola con cada cambio en main.",
-      `<ol class="todo"><li><h3>Aprobar los cambios de infraestructura</h3><p>GitHub te pide confirmación antes de cada cambio de Terraform.</p></li>
-      <li><h3>Jugar una partida real</h3><p>Con varios celulares distintos. Es la única prueba que no se puede simular.</p></li>
+      `<ol class="todo"><li><h3>Jugar una partida real</h3><p>Con varios celulares distintos. Es la única prueba que no se puede simular.</p></li>
       <li><h3>Leer las cartas</h3><p>Están en las páginas siguientes, numeradas. Decime qué números sacar o cambiar.</p></li></ol>
       <h3 class="mt">Decisiones que tomé y podés cambiar</h3>${table(["Decisión", "Alternativa"], [
         ["Los 10 segundos arrancan cuando aparece la carta", "Que el anfitrión la lea en voz alta y después largue el reloj"],

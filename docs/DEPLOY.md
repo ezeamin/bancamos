@@ -5,10 +5,10 @@ Region `us-east1`, project `bancamos`. Everything is sized for the free tier: Cl
 ## Day to day
 
 - Push to `main` → **Deploy**: CI, image, cards copied to Firestore, Cloud Run, smoke test.
-- Push to `main` touching `infra/**` or `firestore.rules` → **Infra**: waits for approval in the `production` environment, then plans and applies.
+- Push to `main` touching `infra/**` or `firestore.rules` → **Infra**: plans and applies, without asking.
 - Pull requests only run CI. They never get cloud credentials.
 
-The deploy does not update security rules. If a change needs both, approve Infra too.
+The deploy does not update security rules. If a change needs both, both workflows run on their own, in no particular order.
 
 ## Test mode
 
@@ -48,7 +48,7 @@ gcloud storage buckets add-iam-policy-binding gs://bancamos-tfstate \
   --member="serviceAccount:$(terraform output -raw terraform_sa)" --role=roles/storage.objectAdmin
 ```
 
-Then, in GitHub, create the `production` environment with a required reviewer and these repository variables. Both workflows stay inert until `WIF_PROVIDER` exists.
+Then, in GitHub, create the `production` environment, limited to the `main` branch, and these repository variables. Both workflows stay inert until `WIF_PROVIDER` exists.
 
 | Variable         | Value                           |
 | ---------------- | ------------------------------- |

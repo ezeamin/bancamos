@@ -19,7 +19,8 @@ jobs:
     if: vars.WIF_PROVIDER != '' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Manual approval. Only jobs in this environment can use the Terraform account (infra/wif.tf).
+    # Applies without asking. Only main can use this environment, and only jobs in it can use the
+    # Terraform account (infra/wif.tf).
     environment: production
     permissions:
       contents: read

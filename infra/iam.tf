@@ -51,7 +51,7 @@ resource "google_service_account_iam_member" "deployer_acts_as_runtime" {
   member             = "serviceAccount:${google_service_account.gh_deployer.email}"
 }
 
-# --- terraform runner (only reachable from the approved `production` environment, see wif.tf) ---
+# --- terraform runner (only reachable from jobs on main in the `production` environment, see wif.tf) ---
 resource "google_project_iam_member" "terraform" {
   for_each = toset([
     "roles/run.admin",

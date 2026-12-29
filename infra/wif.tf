@@ -30,7 +30,7 @@ resource "google_service_account_iam_member" "wif_deployer" {
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository/${var.github_repo}"
 }
 
-# Terraform is powerful, so its account only opens for jobs approved in the `production` environment.
+# Terraform is powerful, so its account only opens for jobs in the `production` environment, which only accepts main.
 # GitHub's subject carries the numeric ids of owner and repo, so a recreated name never matches.
 resource "google_service_account_iam_member" "wif_terraform" {
   service_account_id = google_service_account.gh_terraform.name
