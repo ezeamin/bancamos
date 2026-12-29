@@ -9,7 +9,7 @@ Juego para la mesa: sale una frase, cada uno vota desde su celular si la banca o
 
 ## Stack previsto
 
-Next.js en Cloud Run (escala a cero), Firestore para las cartas y las salas activas, Firebase Auth con Google, Terraform y GitHub Actions.
+Next.js en Cloud Run (escala a cero), Firestore para las cartas y las salas activas, Firebase Auth en modo anónimo (se juega como invitado, sin cuenta), Terraform y GitHub Actions.
 
 ## Regenerar el PDF
 

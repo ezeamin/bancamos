@@ -16,7 +16,7 @@ const archDiagram = `<svg class="dia" viewBox="0 0 700 316">${defs}
   ${box(10, 104, 150, 92, "Celulares", "App web instalable")}
   ${box(284, 14, 174, 84, "Cloud Run", "Next.js, se apaga solo", "hot")}
   ${box(284, 202, 174, 84, "Firestore", "Cartas y salas activas", "hot")}
-  ${box(540, 14, 150, 84, "Firebase Auth", "Entrar con Google")}
+  ${box(540, 14, 150, 84, "Firebase Auth", "Invitados, sin cuenta")}
   ${box(540, 202, 150, 84, "GitHub Actions", "Prueba y publica")}
   <path d="M160 126 C220 118 220 58 282 56"/><text x="84" y="66" class="l">Crear, votar, seguir</text>
   <path d="M282 244 C220 242 220 182 162 174"/><text x="104" y="246" class="l">Cambios en vivo</text>
@@ -57,8 +57,8 @@ export const propuestaHtml = (decks) => {
     <div class="coverfoot"><b>Propuesta de diseño y técnica</b><span>Diciembre de 2026</span></div></section>`;
 
   const pages = [
-    p("Así se juega", "Una persona crea la sala y las demás se suman con un código, un QR o un link. No hay puntaje ni ganador: el juego es la discusión que viene después.",
-      `<div class="flow">${[[1, "Armá la sala", "Elegís tu nombre y los mazos. Podés mezclar los que quieras."], [2, "Se suman todos", "Escanean el QR o escriben cuatro letras. Aparecen en la mesa al instante."], [4, "Votan", "Diez segundos. Se ve quién ya votó, pero no qué votó."], [5, "Se revela", "Porcentaje y nombres de cada lado. Arranca la minoría a defenderse."]].map(([i, t, d], k) => `<div>${phone(i, 39)}<h3><span class="num">${k + 1}</span>${t}</h3><p>${d}</p></div>`).join("")}</div>
+    p("Así se juega", "Una persona crea la sala y las demás se suman con un código, un QR o un link. Nadie crea una cuenta: alcanza con poner un nombre. No hay puntaje ni ganador: el juego es la discusión que viene después.",
+      `<div class="flow">${[[1, "Armá la sala", "Ponés tu nombre y elegís los mazos. Podés mezclar los que quieras."], [2, "Se suman todos", "Escanean el QR o escriben cuatro letras. Aparecen en la mesa al instante."], [4, "Votan", "Diez segundos. Se ve quién ya votó, pero no qué votó."], [5, "Se revela", "Porcentaje y nombres de cada lado. Arranca la minoría a defenderse."]].map(([i, t, d], k) => `<div>${phone(i, 39)}<h3><span class="num">${k + 1}</span>${t}</h3><p>${d}</p></div>`).join("")}</div>
       <div class="cols two gap"><div><h3>Qué cambia frente al original</h3><p>El juego de Otra Ronda usa un solo celular para todo el grupo, con una cuenta de tres y pulgares en el aire. Acá cada jugador vota en su pantalla, el voto es secreto hasta el final y queda claro quién votó qué.</p></div>
       <div><h3>Qué se mantiene</h3><p>Una frase por carta, mazos por tema, sin cartas repetidas en la partida, sin ganadores, para mayores de 18 y con la opción de pasar una carta que incomoda.</p></div></div>`),
 
@@ -78,7 +78,7 @@ export const propuestaHtml = (decks) => {
 
     p("Entrar tiene que tomar segundos", "La mayoría va a llegar por un mensaje o un QR, con la partida por arrancar. El recorrido está pensado para esa persona.",
       `<div class="show three">${phone(0, 55)}${phone(1, 55)}${phone(2, 55)}</div>
-      <div class="cols three gap"><div><h3>Con Google, una vez</h3><p>El link lleva directo a la sala: después de entrar con Google no hay que volver a escribir el código.</p></div><div><h3>Tu nombre en la mesa</h3><p>Viene completo con tu nombre de Google y se puede cambiar. Si se repite en la sala, te pide otro.</p></div><div><h3>El código</h3><p>Cuatro letras fáciles de dictar, sin las que se confunden, como la O y la I. Hasta 20 jugadores.</p></div></div>`),
+      <div class="cols three gap"><div><h3>Sin cuenta</h3><p>El QR y el link abren la sala directamente. Quien llega por ahí solo escribe su nombre y toca «Entrar».</p></div><div><h3>Tu nombre en la mesa</h3><p>El celular lo recuerda para la próxima partida. Si se repite en la sala, te pide otro.</p></div><div><h3>El código</h3><p>Cuatro letras fáciles de dictar, sin las que se confunden, como la O y la I. Hasta 20 jugadores.</p></div></div>`),
 
     p("Una mesa de paño y naipes españoles", "La identidad es propia y no toma el violeta, las ilustraciones ni la tipografía del juego original. Sale de la mesa de truco: paño verde, cartas blancas y dos bandos.",
       `<div class="sw">${[["#0C4636", "Paño", 1], ["#072E24", "Paño hondo", 1], ["#FFFFFF", "Naipe", 0], ["#0A2A21", "Tinta", 1], ["#FFC72C", "Banco", 0], ["#E5354B", "No banco", 1]].map(([c, t, w]) => `<div style="background:${c};color:${w ? "#fff" : "#0A2A21"}"><b>${t}</b><span>${c}</span></div>`).join("")}</div>
@@ -91,7 +91,7 @@ export const propuestaHtml = (decks) => {
       table(["Situación", "Qué hace el juego"], [
         ["Alguien no vota", "A los 10 segundos se revela igual. Figura como que no llegó a votar."],
         ["No vota dos cartas seguidas", "Queda como ausente y la mesa deja de esperarlo. Vuelve a contar apenas vota."],
-        ["Se corta internet o recarga", "Al volver entra a la misma sala, en la misma carta y con su voto."],
+        ["Se corta internet o recarga", "Al volver con el mismo navegador retoma la sala, la carta y su voto."],
         ["Llega tarde", "Entra cuando quiera y juega desde la carta siguiente."],
         ["Se va el anfitrión", "Pasa a ser anfitrión el jugador que lleva más tiempo en la sala."],
         ["El anfitrión desaparece sin avisar", "Si pasan dos minutos sin carta nueva, cualquiera puede tocar «Tomar la posta»."],
@@ -99,7 +99,8 @@ export const propuestaHtml = (decks) => {
         ["Se terminan las cartas", "La app avisa y ofrece sumar otro mazo o terminar."],
         ["Juegan dos personas", "Funciona igual. Con uno solo no se puede empezar."],
         ["Se apaga la pantalla", "La app pide mantenerla encendida mientras la sala está abierta."],
-        ["Abren el link dentro de Instagram", "Google no permite entrar desde ahí. La app lo detecta y pide abrirlo en el navegador."],
+        ["Cambia de celular o de navegador", "Entra como jugador nuevo. El anterior queda como ausente."],
+        ["Se suma alguien que sobra", "El anfitrión lo saca tocando su nombre en la mesa."],
       ], ["36%"]) +
       `<h3 class="mt">Los estados de una sala</h3><div class="states"><span>Esperando</span><i></i><span class="y">Votando</span><i></i><span class="r">Revelada</span><i></i><span>Terminada</span></div><p>Entre «Votando» y «Revelada» se va y vuelve con cada carta. Al terminar, la sala se borra.</p>`),
 
@@ -109,7 +110,7 @@ export const propuestaHtml = (decks) => {
       <div><h3>Qué pasa si está apagado</h3><p>El primer toque despierta al servidor y puede demorar unos segundos. Le toca a quien crea la sala. Si se durmió en una charla larga, se demora la carta nueva, pero nunca se come tiempo del reloj.</p></div></div>
       ${table(["Pieza", "Elección", "Motivo"], [
         ["Aplicación", "Next.js, React, TypeScript, Tailwind", "La misma base que Zancada y Freezer."],
-        ["Entrada", "Firebase Auth con Google", "Firestore reconoce al jugador y aplica permisos. Reemplaza a Better Auth, que no puede hacerlo por sí solo."],
+        ["Entrada", "Firebase Auth en modo anónimo", "Cada navegador recibe una identidad invisible, sin mail ni contraseña. Con ella Firestore sabe quién vota y qué puede leer."],
         ["Tiempo real", "Escucha de Firestore", "Sin servidor propio prendido."],
         ["Movimiento", "Motion y Liquid Glass UI", "Ya probados en Zancada."],
         ["Pruebas", "Vitest, emulador y Playwright", "Con varios celulares simulados en la misma sala."],
@@ -128,12 +129,12 @@ export const propuestaHtml = (decks) => {
         ["<code>rooms/{código}/private/pile</code>", "Orden mezclado de las cartas que faltan", "Servidor"],
       ], ["40%", "38%"]) +
       `<div class="cols two gap"><div><h3>Borrado</h3><p>Al pasar de carta se borran los votos anteriores. Al terminar la partida se borra la sala completa.</p><p>Si nadie la termina, vence a las 12 horas: la app la da por cerrada y Firestore la elimina sola, normalmente dentro de las 24 horas siguientes. No hay copias de respaldo ni registros con nombres o votos.</p></div>
-      <div><h3>Lo que sí queda</h3><p>Firebase Auth conserva la cuenta con la que entraste: nombre, mail y foto de Google. No tiene relación con partidas ni votos. Se puede borrar desde un botón en la app.</p></div></div>
+      <div><h3>Lo que sí queda</h3><p>Una identidad anónima por navegador: un código al azar, sin nombre, mail ni foto. Se borra sola a partir de los 30 días. Terminada la partida, el nombre que usaste queda guardado solo en tu celular.</p></div></div>
       <h3 class="mt">Seguridad</h3>${table(["Riesgo", "Protección"], [
         ["Espiar votos antes de tiempo", "Las reglas de Firestore no entregan votos ajenos. No alcanza con abrir las herramientas del navegador."],
-        ["Votar dos veces o fuera de hora", "Un documento por jugador y cierre controlado por el servidor."],
-        ["Adivinar códigos de sala", "Hay que haber entrado con Google y hay un límite de intentos por cuenta."],
-        ["Abuso del servicio", "Máximo de dos instancias, 20 jugadores por sala y una sala abierta por anfitrión."],
+        ["Votar dos veces o fuera de hora", "Un voto por jugador y cierre controlado por el servidor. Alguien podría sumarse dos veces con otro navegador, pero se ve en la mesa y el anfitrión lo puede sacar."],
+        ["Adivinar códigos de sala", "Hay un límite de intentos por jugador y por conexión."],
+        ["Abuso del servicio", "Máximo de dos instancias, 20 jugadores por sala y un tope de salas nuevas por conexión."],
       ], ["36%"])}`),
 
     p("Infraestructura, como en Zancada", "Terraform, Cloud Run y GitHub Actions sin claves guardadas. Se toma lo mejor de los dos repos y se ajusta lo que cambia por ser un repo público.",
@@ -145,7 +146,7 @@ export const propuestaHtml = (decks) => {
         ["Publicación separada de la infraestructura", "Zancada", "<code>deploy.yml</code> publica la app. <code>infra.yml</code> aplica Terraform con tu aprobación."],
         ["Imágenes", "Zancada", "Se guardan las últimas 2 y se borran las de más de 7 días."],
         ["Presupuesto", "Zancada", "Avisos al 50, 90 y 100% de USD 5. Avisa, pero no corta el gasto."],
-        ["Lista de mails permitidos", "Los dos la usan", "No va: entra cualquiera con cuenta de Google."],
+        ["Lista de mails permitidos", "Los dos la usan", "No va: entra cualquiera que tenga el código."],
         ["Secret Manager", "Los dos lo usan", "No hace falta: esta app no tiene secretos propios."],
       ], ["29%", "17%"]) +
       `<h3 class="mt">De un cambio a producción</h3><div class="states pipe"><span>Pull request</span><i></i><span>Pruebas</span><i></i><span>Merge a main</span><i></i><span>Imagen</span><i></i><span>Cloud Run</span><i></i><span>Control de salud</span></div>
@@ -161,7 +162,7 @@ export const propuestaHtml = (decks) => {
       ], ["30%", "28%"]) +
       `<p class="mt">Alcanza para unas <b>7 partidas grandes por día</b> sin pagar. Pasado ese punto se cobra el excedente. El consumo por partida es una estimación hecha a partir de este diseño y se va a medir con el emulador. Los borrados automáticos por vencimiento se cobran aparte, pero solo ocurren en salas abandonadas. La capa gratuita de Cloud Run se comparte entre todos los proyectos de la misma cuenta de facturación, incluidos Zancada y Freezer.</p>
       <h3 class="mt">Etapas</h3>${table(["Etapa", "Qué queda funcionando"], [
-        ["1. Base", "App vacía publicada en Cloud Run desde GitHub, con Terraform y entrada con Google."],
+        ["1. Base", "App vacía publicada en Cloud Run desde GitHub, con Terraform y entrada como invitado."],
         ["2. Partida", "Crear sala, unirse, votar, revelar y terminar. Reglas de Firestore y pruebas con varios jugadores."],
         ["3. Diseño", "Naipes, Liquid Glass, animación de la revelación, sonido y vibración donde el celular lo permita."],
         ["4. Mesa real", "Casos raros, instalación en el celular y una partida de prueba con amigos."],
@@ -169,14 +170,13 @@ export const propuestaHtml = (decks) => {
 
     p("Qué necesito de vos", "Con esto aprobado empiezo por la etapa 1.",
       `<ol class="todo"><li><h3>Crear el proyecto en GCP</h3><p>Con facturación activa. El nombre puede ser «bancamos», pero el ID es único en todo Google: si está ocupado, va a quedar algo como <code>bancamos-123456</code>. Pasame ese ID.</p></li>
-      <li><h3>Activar la entrada con Google</h3><p>En la consola de Firebase, sobre ese mismo proyecto: Authentication, proveedor Google, activar. Es el único paso manual y te guío cuando lleguemos.</p></li>
       <li><h3>Aprobar los despliegues de infraestructura</h3><p>GitHub te va a pedir confirmación antes de cada cambio de Terraform.</p></li>
       <li><h3>Leer las cartas</h3><p>Están en las páginas siguientes, numeradas. Decime qué números sacar o cambiar.</p></li></ol>
       <h3 class="mt">Decisiones que tomé y podés cambiar</h3>${table(["Decisión", "Alternativa"], [
         ["Los 10 segundos arrancan cuando aparece la carta", "Que el anfitrión la lea en voz alta y después largue el reloj"],
         ["Solo el anfitrión pasa de carta", "Que pueda hacerlo cualquiera"],
         ["Se puede cambiar el voto hasta la revelación", "Que el primer toque sea definitivo"],
-        ["Entra cualquiera con cuenta de Google", "Una lista de mails, como en Zancada"],
+        ["Se juega como invitado, sin cuenta", "Entrar con Google. Suma un paso y solo serviría para guardar algo entre partidas"],
         ["Las cartas están a la vista en el repo público", "Cargarlas solo en Firestore, para no arruinar la sorpresa"],
       ], ["50%"])}
       <div class="note"><h3>Sobre el juego original</h3><p>Bancamos, de Otra Ronda, es un producto pago con derechos reservados. Esta versión toma la mecánica, pero no copia sus cartas, dibujos ni estética. El nombre sí es el mismo. Entre amigos no debería molestar a nadie, pero si pensás difundirla conviene elegir otro.</p></div>`),
@@ -227,7 +227,7 @@ td{vertical-align:top;padding:1.9mm 3mm 1.9mm 0;border-bottom:.2mm solid #C5D4CE
 .dia path.dash{stroke-dasharray:5 4}.dia path.life{marker-end:none;stroke:#9DB5AC;stroke-width:1;stroke-dasharray:3 4}.dia rect.phase{fill:#FFF3CC}.dia .phase~.m{stroke:none}
 .states{display:flex;align-items:center;margin:2.5mm 0 3mm}.states span{border-radius:99px;padding:1.8mm 4.6mm;background:#E6F0EC;font-weight:700;white-space:nowrap}.states i{flex:1;height:.5mm;background:var(--tinta);margin:0 1.5mm}.states .y{background:var(--banco)}.states .r{background:var(--nobanco);color:#fff}.pipe span{padding:1.8mm 3mm;font-size:9pt}
 .note{background:#E6F0EC;border-radius:3mm;padding:5mm 6mm;margin-top:7mm}
-.todo{list-style:none;counter-reset:t;display:grid;grid-template-columns:1fr 1fr;gap:6mm 9mm}.todo li{counter-increment:t;padding-left:9mm;position:relative}.todo li:before{content:counter(t);position:absolute;left:0;top:0;width:6mm;height:6mm;border-radius:50%;background:var(--banco);display:grid;place-items:center;font-weight:800;font-size:9.5pt}
+.todo{list-style:none;counter-reset:t;display:grid;grid-template-columns:repeat(3,1fr);gap:7mm}.todo li{counter-increment:t;padding-left:9mm;position:relative}.todo li:before{content:counter(t);position:absolute;left:0;top:0;width:6mm;height:6mm;border-radius:50%;background:var(--banco);display:grid;place-items:center;font-weight:800;font-size:9.5pt}
 .fan{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;background:var(--pano);border-radius:4mm;padding:7mm 9mm;margin-top:7mm}.nc.big{--inset:2.3mm;--line:.5mm;--rad:2.4mm;--cut:2.6mm;height:52mm;border-radius:4mm}.nc.big>b{left:6mm;top:6.5mm;font-size:10.5pt}.nc.big p{position:absolute;left:6mm;right:5mm;top:15mm;font-size:14pt;line-height:1.13;font-weight:800;letter-spacing:-.015em}
 .deckpage{background:var(--pano);padding:8mm}.sheet{--inset:4mm;--line:.7mm;--rad:4.5mm;--cut:6mm;position:relative;height:281mm;background:#fff;border-radius:8mm;padding:14mm 13mm 11mm}
 .sheet h2{font-size:33pt;color:var(--ink)}.desc{font-size:11.4pt;color:var(--gris);margin:2mm 0 6mm}
