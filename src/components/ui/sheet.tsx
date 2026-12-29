@@ -6,11 +6,14 @@ export function Sheet({
   open,
   onClose,
   title,
+  tall,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Takes the whole height, for sheets with something to type at the top. */
+  tall?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -39,7 +42,7 @@ export function Sheet({
             aria-modal
             aria-label={title}
             tabIndex={-1}
-            className="sheet"
+            className={tall ? "sheet tall" : "sheet"}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}

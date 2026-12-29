@@ -10,6 +10,9 @@ export const MISSED_TO_AWAY = 2;
 export const CLAIM_AFTER_MS = 2 * 60_000;
 export const ROOM_TTL_MS = 12 * 60 * 60_000;
 export const NAME_MAX = 14;
+/** Cards each player writes in a custom game. */
+export const PHRASES = 2;
+export const PHRASE_MAX = 100;
 
 /** No vowels (no accidental words) and no look-alikes. */
 export const CODE_LETTERS = "BCDFGHJKLMNPQRSTVWXYZ";
@@ -25,6 +28,8 @@ export const isCode = (code: string) =>
   code.length === CODE_LENGTH && [...code].every((l) => CODE_LETTERS.includes(l));
 
 export const cleanName = (raw: string) => raw.replace(/\s+/g, " ").trim().slice(0, NAME_MAX);
+
+export const cleanPhrase = (raw: string) => raw.replace(/\s+/g, " ").trim().slice(0, PHRASE_MAX);
 
 /** Two names are the same at the table if they only differ in case or accents. */
 export const nameKey = (name: string) =>

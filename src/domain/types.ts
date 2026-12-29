@@ -5,12 +5,18 @@ export type Card = { id: string; deckId: string; text: string };
 /** uid -> true (banco) / false (no banco). Players who did not vote are absent. */
 export type Votes = Record<string, boolean>;
 
-export type Round = { card: Card; votes: Votes };
+/** `author`: only for a card written at the table, and only once its author owns up. */
+export type Round = { card: Card; votes: Votes; author?: string };
+
+/** "custom": the players write their own cards before starting. */
+export type Mode = "classic" | "custom";
 
 export type Room = {
   code: string;
   hostUid: string;
   phase: Phase;
+  /** Absent means classic. */
+  mode?: Mode;
   deckIds: string[];
   /** 1..ROUNDS while playing, 0 in the lobby. Skipping a card keeps the number. */
   round: number;
@@ -35,6 +41,8 @@ export type Player = {
   active: boolean;
   missed: number;
   votedSeq: number;
+  /** How many cards this player wrote for the next game. The texts stay on the server. */
+  phrases?: number;
   /** Simulated player. Only in test mode. */
   bot?: boolean;
 };

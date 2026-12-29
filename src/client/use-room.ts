@@ -28,7 +28,7 @@ const bySeat = (players: Player[]) => [...players].sort((a, b) => a.joinedAt - b
 /** Everything about the players that shows on the screen, to compare two lists. */
 const print = (players: Player[]) =>
   bySeat(players)
-    .map((p) => [p.uid, p.name, p.status, p.active, p.votedSeq].join())
+    .map((p) => [p.uid, p.name, p.status, p.active, p.votedSeq, p.phrases].join())
     .join("|");
 
 const LAG_MS = 3000;

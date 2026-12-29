@@ -30,7 +30,18 @@ export const DECKS: readonly DeckInfo[] = [
   { id: "conspiranoia", name: "Conspiranoia", about: "Creer o no creer", ink: "#3F6B1F", cuts: 7 },
   { id: "pochoclo", name: "Pochoclo", about: "Pelis y series", ink: "#B94E12", cuts: 8 },
   { id: "politica", name: "Política", about: "La grieta argentina", ink: "#3A4654", cuts: 9 },
+  { id: "red-flags", name: "Red flags", about: "Ex, sexo y levante", ink: "#9B1C8C", cuts: 0 },
 ];
 
 export const DECK_IDS = DECKS.map((d) => d.id);
-export const deckOf = (id: string) => DECKS.find((d) => d.id === id) ?? DECKS[0]!;
+/** The cards the players write. Not in DECKS: it cannot be picked and has no cards of its own. */
+export const OWN_DECK: DeckInfo = {
+  id: "propias",
+  name: "De la mesa",
+  about: "Las escribieron ustedes",
+  ink: "#8A5A00",
+  cuts: 0,
+};
+
+export const deckOf = (id: string) =>
+  id === OWN_DECK.id ? OWN_DECK : (DECKS.find((d) => d.id === id) ?? DECKS[0]!);

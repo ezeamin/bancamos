@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
+import { useMyPhrases } from "@/client/phrases";
 import { encode } from "uqr";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { deckOf } from "@/domain/decks";
 import type { Table } from "./room";
 import { TopBar } from "./top-bar";
+import { WriteSheet } from "./write";
 
 function Qr({ text }: { text: string }) {
   const { data, size } = useMemo(() => encode(text, { border: 0, ecc: "M" }), [text]);
@@ -33,6 +35,11 @@ export function Lobby({ table }: { table: Table }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState<string[] | null>(null);
+  const custom = room.mode === "custom";
+  const [writing, setWriting] = useState(false);
+  const [mine, remember] = useMyPhrases(room.code);
+  const wrote = seated.filter((p) => p.phrases).length;
+  const iWrote = !!seated.find((p) => p.uid === table.uid)?.phrases;
   const url = typeof window === "undefined" ? "" : `${window.location.origin}/sala/${room.code}`;
 
   const share = async () => {
@@ -60,6 +67,13 @@ export function Lobby({ table }: { table: Table }) {
           {copied ? "Link copiado" : "Compartir link"}
         </Button>
 
+        {custom && (
+          <p className="wrote" role="status">
+            {wrote === seated.length && wrote > 1
+              ? "Ya escribieron todos"
+              : `${wrote === 1 ? "Escribió" : "Escribieron"} ${wrote} de ${seated.length}`}
+          </p>
+        )}
         <ul className="people" aria-label="Jugadores">
           <AnimatePresence>
             {seated.map((p) => (
@@ -71,7 +85,10 @@ export function Lobby({ table }: { table: Table }) {
                 exit={{ scale: 0, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 420, damping: 15 }}
               >
-                <Avatar player={p} className="big" />
+                <span className="seat-face">
+                  <Avatar player={p} className="big" />
+                  {custom && !!p.phrases && <i aria-label="Ya escribió">✓</i>}
+                </span>
                 <span>{p.uid === table.uid ? "Vos" : p.name}</span>
               </motion.li>
             ))}
@@ -80,7 +97,7 @@ export function Lobby({ table }: { table: Table }) {
 
         <section className="in-play" aria-labelledby="in-play">
           <header>
-            <h2 id="in-play">Categorías</h2>
+            <h2 id="in-play">{custom ? "Categorías para completar" : "Categorías"}</h2>
             {isHost && (
               <button type="button" className="link" onClick={() => setEditing(room.deckIds)}>
                 Cambiar
@@ -98,10 +115,16 @@ export function Lobby({ table }: { table: Table }) {
       </div>
 
       <div className="dock">
+        {custom && (
+          <Button tone={iWrote ? "ghost" : "gold"} onClick={() => setWriting(true)}>
+            {iWrote ? "Cambiar mis frases" : "Escribir mis frases"}
+          </Button>
+        )}
         {isHost ? (
           <Button
             busy={busy}
-            disabled={seated.length < 2}
+            tone={custom && !iWrote ? "white" : "gold"}
+            disabled={seated.length < 2 || (custom && !wrote)}
             onClick={async () => {
               setBusy(true);
               await send({ type: "start", seq: room.seq });
@@ -110,13 +133,25 @@ export function Lobby({ table }: { table: Table }) {
           >
             {seated.length < 2
               ? "Falta al menos una persona"
-              : `Empezar con ${seated.length} jugadores`}
+              : custom && !wrote
+                ? "Falta al menos una frase"
+                : `Empezar con ${seated.length} jugadores`}
           </Button>
         ) : (
           <p className="waiting">Esperando que {host?.name ?? "el anfitrión"} arranque</p>
         )}
       </div>
 
+      <WriteSheet
+        open={writing}
+        mine={iWrote ? mine : []}
+        onClose={() => setWriting(false)}
+        onSave={async (texts) => {
+          const ok = await send({ type: "write", phrases: texts });
+          if (ok) remember(texts);
+          return ok;
+        }}
+      />
       <Sheet open={!!editing} onClose={() => setEditing(null)} title="Categorías">
         <DeckPicker value={editing ?? []} onChange={setEditing} />
         <Button

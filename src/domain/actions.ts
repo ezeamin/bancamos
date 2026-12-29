@@ -10,12 +10,20 @@ const uid = z.string().min(1).max(128);
 
 export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hello") }),
-  z.object({ type: z.literal("create"), name, decks, key: z.string().min(8).max(40).optional() }),
+  z.object({
+    type: z.literal("create"),
+    name,
+    decks,
+    key: z.string().min(8).max(40).optional(),
+    mode: z.enum(["classic", "custom"]).optional(),
+  }),
   z.object({ type: z.literal("join"), code, name }),
   z.object({ type: z.literal("look"), code }),
   z.object({ type: z.literal("leave"), code }),
   z.object({ type: z.literal("kick"), code, uid }),
   z.object({ type: z.literal("decks"), code, decks }),
+  z.object({ type: z.literal("write"), code, phrases: z.array(z.string().max(300)).max(4) }),
+  z.object({ type: z.literal("confess"), code, seq }),
   z.object({ type: z.literal("start"), code, seq }),
   z.object({ type: z.literal("next"), code, seq }),
   z.object({ type: z.literal("skip"), code, seq }),

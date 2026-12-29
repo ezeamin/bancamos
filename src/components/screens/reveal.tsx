@@ -2,11 +2,13 @@
 import { AnimatePresence, animate, motion, useAnimate } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { serverNow } from "@/client/api";
+import { useMyPhrases } from "@/client/phrases";
 import { celebrate, drizzle } from "@/client/fx";
 import { buzz, sound } from "@/client/sound";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Thumb } from "@/components/ui/thumb";
+import { OWN_DECK } from "@/domain/decks";
 import { CLAIM_AFTER_MS, ROUNDS } from "@/domain/rules";
 import { tally, verdictFor, type Tally, type Verdict } from "@/domain/results";
 import type { Table } from "./room";
@@ -65,6 +67,49 @@ function Percent({ value, run }: { value: number; run: boolean }) {
     >
       {run ? "0%" : ""}
     </motion.span>
+  );
+}
+
+/** For a card written at the table: who did it? Only the author's phone gets the button. */
+function Author({ table, shown }: { table: Table; shown: boolean }) {
+  const { room, uid, who, send } = table;
+  const [mine] = useMyPhrases(room.code);
+  const [busy, setBusy] = useState(false);
+  const { card, author } = room.history.at(-1)!;
+  const player = author ? who(author) : undefined;
+  useEffect(() => {
+    if (author) sound.someone();
+  }, [author]);
+  return (
+    <div className="author" role="status">
+      {!shown ? null : player ? (
+        <motion.p
+          key="known"
+          initial={{ scale: 0.4 }}
+          animate={{ scale: 1 }}
+          transition={{ type: "spring", stiffness: 460, damping: 14 }}
+        >
+          <Avatar player={player} />
+          {author === uid ? "La escribiste vos" : `La escribió ${player.name}`}
+        </motion.p>
+      ) : (
+        <p>
+          ¿Quién la escribió?
+          {mine.includes(card.text) && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                if (!(await send({ type: "confess", seq: room.seq }))) setBusy(false);
+              }}
+            >
+              Fui yo
+            </button>
+          )}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -251,6 +296,7 @@ export function Reveal({ table }: { table: Table }) {
         )}
       </AnimatePresence>
 
+      {last.card.deckId === OWN_DECK.id && <Author table={table} shown={step >= 3} />}
       <div className="reveal-foot">
         <div className={`recap ${v.mood}`}>
           <b>{step >= 3 ? v.title : "¿Quién banca?"}</b>

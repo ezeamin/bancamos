@@ -4,7 +4,7 @@ Juego para la mesa: sale una frase, cada uno vota desde su celular si la banca o
 
 Se juega como invitado: solo hace falta un nombre. Pensado para el celular.
 
-- [Las 405 cartas](content/cartas.json)
+- [Las 451 cartas](content/cartas.json)
 - [Propuesta de diseño (PDF)](docs/design/bancamos-propuesta.pdf)
 - [Infraestructura y deploy](docs/DEPLOY.md)
 

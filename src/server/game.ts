@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { Timestamp, type Transaction } from "firebase-admin/firestore";
-import { DECK_IDS } from "@/domain/decks";
+import { DECK_IDS, OWN_DECK } from "@/domain/decks";
 import {
   CLAIM_AFTER_MS,
   CODE_LENGTH,
@@ -11,15 +11,17 @@ import {
   MAX_PLAYERS,
   MIN_PLAYERS,
   MISSED_TO_AWAY,
+  PHRASES,
   ROOM_TTL_MS,
   ROUNDS,
   VOTE_MS,
   cleanName,
+  cleanPhrase,
   nameKey,
 } from "@/domain/rules";
 import type { View } from "@/domain/actions";
-import type { Player, Room, Votes } from "@/domain/types";
-import { allCards, buildPile } from "./cards";
+import type { Card, Mode, Player, Room, Votes } from "@/domain/types";
+import { allCards, buildPile, shuffle } from "./cards";
 import { BOT_NAMES, botLean, debugOn, isTestCard } from "./debug";
 import { GameError } from "./errors";
 import { db } from "./firebase";
@@ -32,6 +34,11 @@ const roomRef = (code: string) => rooms.doc(code);
 const playersRef = (code: string) => roomRef(code).collection("players");
 const votesRef = (code: string) => roomRef(code).collection("votes");
 const pileRef = (code: string) => roomRef(code).collection("private").doc("pile");
+
+/** What one player wrote. In `private`, which no phone can read. */
+const phrasesRef = (code: string, uid: string) =>
+  roomRef(code).collection("private").doc(`phrases-${uid}`);
+type Own = Record<string, { uid: string; text: string }>;
 
 const gone = () => new GameError("gone", "Esa sala no existe o ya terminó.", 404);
 const notSeated = () => new GameError("not-seated", "No estás en esta sala.", 403);
@@ -94,6 +101,7 @@ export async function createRoom(
   rawName: string,
   deckIds: string[],
   key: string = randomUUID(),
+  mode: Mode = "classic",
 ) {
   const name = validName(rawName);
   const decks = validDecks(deckIds);
@@ -111,6 +119,7 @@ export async function createRoom(
         code,
         hostUid: uid,
         phase: "lobby",
+        mode,
         deckIds: decks,
         round: 0,
         seq: 0,
@@ -203,6 +212,59 @@ export async function setDecks(uid: string, code: string, deckIds: string[]) {
   });
 }
 
+/** Saves the cards a player wrote for a custom game. The table only learns how many. */
+export async function write(uid: string, code: string, raw: string[]) {
+  const texts = [...new Set(raw.map(cleanPhrase).filter(Boolean))].slice(0, PHRASES);
+  if (!texts.length) throw new GameError("phrases", "Escribí al menos una frase.", 400);
+  await db.runTransaction(async (tx) => {
+    const { room, seated } = await loadTable(tx, code);
+    if (!seated.some((p) => p.uid === uid)) throw notSeated();
+    if (room.mode !== "custom" || room.phase !== "lobby") {
+      throw new GameError("phase", "La partida ya empezó.");
+    }
+    tx.set(phrasesRef(code, uid), { uid, texts, expiresAt: room.expiresAt });
+    tx.update(playersRef(code).doc(uid), { phrases: texts.length });
+  });
+}
+
+/** The author of the card on the table owns up. Nobody else can say it for them. */
+export async function confess(uid: string, code: string, seq: number) {
+  await db.runTransaction(async (tx) => {
+    const [roomSnap, pileSnap] = await Promise.all([tx.get(roomRef(code)), tx.get(pileRef(code))]);
+    const room = readRoom(roomSnap);
+    const last = room.history.at(-1);
+    if (room.phase !== "reveal" || room.seq !== seq || !last || last.author) return;
+    const own = (pileSnap.get("own") as Own | undefined) ?? {};
+    if (own[last.card.id]?.uid !== uid) {
+      throw new GameError("not-yours", "Esa frase no es tuya.", 403);
+    }
+    tx.update(roomRef(code), {
+      history: [...room.history.slice(0, -1), { ...last, author: uid }],
+      updatedAt: Date.now(),
+    });
+  });
+}
+
+/** Gives every card written by the players a random id, which says nothing about its author. */
+async function collectOwn(tx: Transaction, code: string, seated: Player[]): Promise<Own> {
+  const authors = shuffle(seated.filter((p) => p.phrases));
+  if (!authors.length) throw new GameError("phrases", "Falta que alguien escriba una frase.");
+  const snaps = await tx.getAll(...authors.map((p) => phrasesRef(code, p.uid)));
+  const own: Own = {};
+  const hands = snaps.map((snap) => ({
+    uid: snap.get("uid") as string,
+    texts: shuffle((snap.get("texts") as string[] | undefined) ?? []),
+  }));
+  // one from each before anyone's second, so in a big table everybody gets a card in
+  for (let i = 0; i < PHRASES; i++) {
+    for (const { uid, texts } of hands) {
+      const text = texts[i];
+      if (text) own[`own:${randomUUID()}`] = { uid, text };
+    }
+  }
+  return own;
+}
+
 /** Deals the next card. `from` is the card the host was looking at, so a double tap does nothing. */
 export async function deal(
   uid: string,
@@ -229,7 +291,13 @@ export async function deal(
       return;
     }
 
-    let pile = ((pileSnap.get("cards") as string[]) ?? []).filter((id) => cards.has(id));
+    const custom = room.mode === "custom";
+    const own = !custom
+      ? {}
+      : mode === "start"
+        ? await collectOwn(tx, code, seated)
+        : ((pileSnap.get("own") as Own | undefined) ?? {});
+    let pile = ((pileSnap.get("cards") as string[]) ?? []).filter((id) => cards.has(id) || own[id]);
     let used = (pileSnap.get("used") as string[]) ?? [];
     if (!pile.length) {
       pile = buildPile(cards.values(), room.deckIds, new Set(used));
@@ -239,13 +307,29 @@ export async function deal(
         pile = buildPile(cards.values(), room.deckIds, new Set(used));
       }
     }
+    if (custom && mode === "start") {
+      // what the players wrote goes among the first ten cards; the decks fill the gaps
+      const ids = Object.keys(own);
+      const gaps = Math.max(0, ROUNDS - ids.length);
+      pile = [
+        ...shuffle([...ids.slice(0, ROUNDS), ...pile.slice(0, gaps)]),
+        ...ids.slice(ROUNDS),
+        ...pile.slice(gaps),
+      ];
+    }
     const id = pile.shift()!;
-    tx.update(pileRef(code), { cards: pile, used: [...used, id] });
+    const written = own[id];
+    const card: Card = written ? { id, deckId: OWN_DECK.id, text: written.text } : cards.get(id)!;
+    tx.update(pileRef(code), {
+      cards: pile,
+      used: written ? used : [...used, id],
+      ...(custom && { own }),
+    });
     tx.update(roomRef(code), {
       phase: "voting",
       round: mode === "skip" ? room.round : room.round + 1,
       seq: room.seq + 1,
-      card: cards.get(id)!,
+      card,
       opensAt: now + DEAL_MS,
       deadline: now + DEAL_MS + VOTE_MS,
       updatedAt: now,
@@ -322,7 +406,8 @@ export async function reveal(code: string, seq: number) {
       history: [...room.history, { card: room.card, votes }],
       updatedAt: now,
     });
-    if (!isTestCard(room.card!)) {
+    // what the players wrote is theirs: it never leaves the room
+    if (!isTestCard(room.card!) && room.card!.deckId !== OWN_DECK.id) {
       const people = seated.filter((p) => !p.bot && p.uid in votes);
       countVotes(
         tx,
@@ -357,11 +442,16 @@ export async function restart(uid: string, code: string) {
     const { room, players } = await loadTable(tx, code);
     requireHost(room, uid);
     if (room.phase === "lobby") return;
+    const custom = room.mode === "custom"; // the next game needs new cards
     for (const p of players) {
       const ref = playersRef(code).doc(p.uid);
       if (p.status === "left") tx.delete(ref);
-      else if (p.status === "in") tx.update(ref, { active: true, missed: 0, votedSeq: 0 });
+      else if (p.status === "in") {
+        tx.update(ref, { active: true, missed: 0, votedSeq: 0, ...(custom && { phrases: 0 }) });
+      }
+      if (custom) tx.delete(phrasesRef(code, p.uid));
     }
+    if (custom) tx.update(pileRef(code), { own: {} });
     tx.update(roomRef(code), {
       phase: "lobby",
       round: 0,

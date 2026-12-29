@@ -23,7 +23,7 @@ async function run(
     case "create":
       limit(`create:${uid}`, 12, 10 * MINUTE);
       limit(`create:${ip}`, 30, 10 * MINUTE);
-      return seated(uid, await game.createRoom(uid, a.name, a.decks, a.key));
+      return seated(uid, await game.createRoom(uid, a.name, a.decks, a.key, a.mode));
     case "join":
       limit(`join:${uid}`, 20, MINUTE);
       limit(`join:${ip}`, 90, MINUTE);
@@ -36,6 +36,10 @@ async function run(
       return game.leaveRoom(uid, a.code, a.uid);
     case "decks":
       return game.setDecks(uid, a.code, a.decks);
+    case "write":
+      return game.write(uid, a.code, a.phrases);
+    case "confess":
+      return game.confess(uid, a.code, a.seq);
     case "start":
     case "next":
     case "skip":
