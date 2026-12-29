@@ -10,6 +10,25 @@ Region `us-east1`, project `bancamos`. Everything is sized for the free tier: Cl
 
 The deploy does not update security rules. If a change needs both, approve Infra too.
 
+## Test mode
+
+Simulated players and made-up cards, to try the game with one phone. While it is on, everybody who opens the app gets it.
+
+```bash
+gh variable set DEBUG_GAME -b true && gh workflow run deploy.yml   # on
+gh variable delete DEBUG_GAME && gh workflow run deploy.yml        # off
+```
+
+## How often each card is banked
+
+Firestore keeps private totals in the `stats` collection. See them in the console or with:
+
+```bash
+GCP_PROJECT_ID=bancamos GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" pnpm stats
+```
+
+Totals follow the text of the card: if you reword it, it starts again from zero.
+
 ## From scratch
 
 ```bash

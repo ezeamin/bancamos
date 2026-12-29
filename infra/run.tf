@@ -37,6 +37,7 @@ resource "google_cloud_run_v2_service" "app" {
         for_each = {
           GCP_PROJECT_ID   = var.project_id
           FIREBASE_API_KEY = google_apikeys_key.web.key_string
+          DEBUG_GAME       = var.debug_game # deploy.yml sets the same value
         }
         content {
           name  = env.key

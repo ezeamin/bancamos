@@ -1,8 +1,12 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
+const DEBUG_URL = "http://localhost:3101";
 const SHOTS = process.env.SHOTS; // a folder: saves a picture of each moment
-const shot = async (page: Page, name: string) => {
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+/** Waits for the animation to reach the moment, then saves it. Does nothing without SHOTS. */
+const shot = async (page: Page, name: string, after = 0) => {
+  if (!SHOTS) return;
+  await page.waitForTimeout(after);
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 
 /** Each player is a separate phone: its own storage and guest identity. */
@@ -28,12 +32,10 @@ test("a whole game: join, vote, reveal, ten rounds, results and rematch", async 
 
   await caro.goto("/");
   await caro.getByLabel("Tu nombre").fill("Caro");
-  await caro.waitForTimeout(900);
-  await shot(caro, "01-home");
+  await shot(caro, "01-home", 900);
   await caro.getByRole("button", { name: "Crear sala" }).click();
   await expect(caro.getByRole("checkbox")).toHaveCount(6);
-  await caro.waitForTimeout(500);
-  await shot(caro, "02-decks");
+  await shot(caro, "02-decks", 500);
   await caro.getByRole("button", { name: "Crear sala" }).click();
   await caro.waitForURL(/\/sala\/[A-Z]{4}$/);
   const code = caro.url().slice(-4);
@@ -54,35 +56,28 @@ test("a whole game: join, vote, reveal, ten rounds, results and rematch", async 
   await juli.getByRole("button", { name: "Entrar" }).click();
 
   await expect(caro.getByRole("button", { name: "Empezar con 3 jugadores" })).toBeEnabled();
-  await caro.waitForTimeout(700);
-  await shot(caro, "04-lobby");
+  await shot(caro, "04-lobby", 700);
   await caro.getByRole("button", { name: "Empezar con 3 jugadores" }).click();
 
   const phones = [caro, nico, juli];
   for (let round = 1; round <= 10; round++) {
     for (const p of phones) await expect(p.getByText(`Carta ${round} de 10`)).toBeVisible();
     if (round === 1) {
-      await caro.waitForTimeout(1400);
-      await shot(caro, "05-voting");
+      await shot(caro, "05-voting", 1400);
       await vote(caro, "Banco");
-      await caro.waitForTimeout(180);
-      await shot(caro, "06-vote-burst");
-      await caro.waitForTimeout(900);
-      await shot(caro, "07-voted");
+      await shot(caro, "06-vote-burst", 180);
+      await shot(caro, "07-voted", 900);
       await expect(nico.getByText("Votaron 1 de 3")).toBeVisible();
       await vote(caro, "No banco");
-      await caro.waitForTimeout(1000);
-      await shot(caro, "08-voted-no");
+      await shot(caro, "08-voted-no", 1000);
       await vote(caro, "Banco");
       await vote(nico, "Banco");
       // Juli lets the clock run out: it bounces and the table reveals by itself
       await expect(caro.locator("[data-bounce]").first()).toBeVisible();
-      await caro.waitForTimeout(150);
-      await shot(caro, "09-hurry");
+      await shot(caro, "09-hurry", 150);
       await expect(juli.locator(".half.yes")).toBeVisible();
       for (const [i, ms] of [150, 500, 700, 900, 700].entries()) {
-        await caro.waitForTimeout(ms);
-        await shot(caro, `10-reveal-${i}`);
+        await shot(caro, `10-reveal-${i}`, ms);
       }
       await expect(caro.getByText("Juli no llegó a votar")).toBeVisible();
       // reloading in the middle keeps the seat
@@ -94,14 +89,12 @@ test("a whole game: join, vote, reveal, ten rounds, results and rematch", async 
       await vote(juli, round === 5 ? "Banco" : round % 2 ? "No banco" : "Banco");
       if (round === 2) {
         await expect(nico.locator(".verdict")).toContainText("Vos contra todos");
-        await nico.waitForTimeout(350);
-        await shot(nico, "11-alone");
+        await shot(nico, "11-alone", 350);
         await expect(caro.locator(".recap")).toContainText("Con la mayoría");
       }
       if (round === 5) {
         await expect(caro.locator(".verdict")).toContainText("Mesa unánime");
-        await caro.waitForTimeout(350);
-        await shot(caro, "12-unanimous");
+        await shot(caro, "12-unanimous", 350);
       }
     }
     await caro
@@ -129,11 +122,31 @@ test("a whole game: join, vote, reveal, ten rounds, results and rematch", async 
   // the host removes someone, then closes the room for everybody
   await caro.getByRole("button", { name: "Abrir el menú de la sala" }).click();
   await caro.getByRole("button", { name: "Sacar" }).last().click();
-  await caro.waitForTimeout(500);
-  await shot(caro, "14-menu");
+  await shot(caro, "14-menu", 500);
   await caro.getByRole("button", { name: "¿Seguro?" }).click();
   await expect(juli.getByText("Te sacaron de la sala")).toBeVisible();
   await caro.getByRole("button", { name: "Terminar la sala" }).click();
   await caro.getByRole("button", { name: "¿Seguro? Se cierra para todos" }).click();
   await expect(nico.getByText("La sala terminó")).toBeVisible();
+});
+
+test("test mode: one phone against simulated players", async ({ browser }) => {
+  const caro = await phone(browser);
+  await caro.goto(DEBUG_URL);
+  await expect(caro.getByText("Modo de prueba")).toBeVisible();
+  await caro.getByLabel("Tu nombre").fill("Caro");
+  await caro.getByRole("button", { name: "Crear sala" }).click();
+  await expect(caro.getByRole("checkbox")).toHaveCount(6);
+  await caro.getByRole("button", { name: "Crear sala" }).click();
+  await shot(caro, "20-debug-lobby", 2500);
+  await caro.getByRole("button", { name: "Empezar con 6 jugadores" }).click();
+  for (const round of [1, 2]) {
+    await expect(caro.getByText(`Carta ${round} de 10`)).toBeVisible();
+    await vote(caro, "Banco");
+    await shot(caro, `21-debug-voting-${round}`, 1500);
+    await expect(caro.locator(".half.yes")).toBeVisible();
+    await expect(caro.locator(".whos, .half").getByText(/ bot$/).first()).toBeVisible();
+    await shot(caro, `22-debug-reveal-${round}`, 3500);
+    await caro.getByRole("button", { name: "Siguiente carta" }).click();
+  }
 });

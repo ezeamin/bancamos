@@ -35,4 +35,6 @@ export type Player = {
   active: boolean;
   missed: number;
   votedSeq: number;
+  /** Simulated player. Only in test mode. */
+  bot?: boolean;
 };

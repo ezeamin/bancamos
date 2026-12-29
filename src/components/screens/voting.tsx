@@ -39,6 +39,28 @@ function useCountdown(table: Table) {
   return Math.max(0, left);
 }
 
+/** Test mode: simulated players take their time, and once in a while one misses the clock. */
+function useBots({ room, seated, isHost, send }: Table) {
+  const bots = seated
+    .filter((p) => p.bot)
+    .map((p) => p.uid)
+    .join();
+  useEffect(() => {
+    if (!isHost || !bots) return;
+    const wait = Math.max(0, room.opensAt - serverNow());
+    const timers = bots
+      .split(",")
+      .filter(() => Math.random() > 0.04)
+      .map((uid) =>
+        setTimeout(
+          () => void send({ type: "bot", seq: room.seq, uid }),
+          wait + 600 + Math.random() * 6000,
+        ),
+      );
+    return () => timers.forEach(clearTimeout);
+  }, [bots, isHost, room.seq, room.opensAt, send]);
+}
+
 function Clock({ left }: { left: number }) {
   const hurry = left <= HURRY && left > 0;
   return (
@@ -86,6 +108,7 @@ function Clock({ left }: { left: number }) {
 export function Voting({ table }: { table: Table }) {
   const { room, seated, uid, isHost, send } = table;
   const left = useCountdown(table);
+  useBots(table);
   const [pending, setPending] = useState<{ seq: number; value: boolean } | null>(null);
   const mine = pending?.seq === room.seq ? pending.value : table.myVote;
   const over = left <= 0;

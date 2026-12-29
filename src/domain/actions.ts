@@ -18,6 +18,8 @@ export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("next"), code, seq }),
   z.object({ type: z.literal("skip"), code, seq }),
   z.object({ type: z.literal("vote"), code, seq, value: z.boolean() }),
+  // test mode only: the host's phone decides when each simulated player votes
+  z.object({ type: z.literal("bot"), code, seq, uid }),
   z.object({ type: z.literal("reveal"), code, seq }),
   z.object({ type: z.literal("restart"), code }),
   z.object({ type: z.literal("claim"), code }),

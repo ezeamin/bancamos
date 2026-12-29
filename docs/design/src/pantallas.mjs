@@ -70,7 +70,7 @@ const s6 = `<section class="ph reveal">
   <div class="side no"><div class="pct wide">29%</div><div class="lab">${thumb(true)} No banca</div><div class="whos">${[2, 3].map(who).join("")}</div>
     <p class="late">Santi no llegó a votar</p></div>
   <div class="strip">La suerte pesa más que el esfuerzo.</div>
-  <div class="glass revealbar"><span>Arranca la minoría: <b>Juli y Tomi</b></span><span class="btn dark">Siguiente carta</span></div></section>`;
+  <div class="glass revealbar"><span><b>¡Con la mayoría!</b></span><span class="btn dark">Siguiente carta</span></div></section>`;
 
 export const pantallasHtml = () => `<!doctype html><html lang="es"><meta charset="utf-8">${FONT_LINK}<style>${BASE_CSS}
 body{width:${390 * PHONES}px;height:844px;display:flex;overflow:hidden;background:#072E24}

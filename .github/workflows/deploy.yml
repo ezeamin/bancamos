@@ -68,6 +68,8 @@ jobs:
           service: ${{ vars.SERVICE_NAME }}
           region: ${{ vars.GCP_REGION }}
           image: ${{ env.IMAGE }}
+          # Test mode. Turn it off by deleting the variable and running this workflow again.
+          env_vars: DEBUG_GAME=${{ vars.DEBUG_GAME || 'false' }}
 
       - name: Smoke test
         run: curl -fsS --retry 5 --retry-delay 3 "${{ steps.deploy.outputs.url }}/api/health"

@@ -1,5 +1,6 @@
 import "server-only";
 import type { WebConfig } from "@/client/firebase";
+import { debugOn } from "@/server/debug";
 
 /** Public Firebase settings, read when the page is served so the image fits any project. */
 export function webConfig(): WebConfig {
@@ -8,5 +9,6 @@ export function webConfig(): WebConfig {
     projectId,
     apiKey: process.env.FIREBASE_API_KEY ?? "demo",
     emulators: !!process.env.FIRESTORE_EMULATOR_HOST,
+    debug: debugOn(),
   };
 }

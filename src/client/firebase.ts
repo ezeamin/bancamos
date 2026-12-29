@@ -13,6 +13,8 @@ export type WebConfig = {
   projectId: string;
   apiKey: string;
   emulators: boolean;
+  /** Test mode: simulated players and made-up cards. */
+  debug: boolean;
 };
 
 let client: { auth: Auth; db: Firestore } | null = null;

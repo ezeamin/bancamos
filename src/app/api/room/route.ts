@@ -30,6 +30,8 @@ async function run(uid: string, ip: string, a: Action): Promise<{ code: string }
       return game.deal(uid, a.code, a.seq, a.type);
     case "vote":
       return game.vote(uid, a.code, a.seq, a.value);
+    case "bot":
+      return game.botVote(uid, a.code, a.seq, a.uid);
     case "reveal":
       return game.reveal(a.code, a.seq);
     case "restart":

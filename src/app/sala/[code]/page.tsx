@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { webConfig } from "@/app/config";
+import { DebugStrip } from "@/components/ui/debug-strip";
 import { RoomScreen } from "@/components/screens/room";
 import { isCode, normalizeCode } from "@/domain/rules";
 
@@ -16,5 +17,11 @@ export default async function Page({ params }: PageProps<"/sala/[code]">) {
   const code = normalizeCode(raw);
   if (!isCode(code)) redirect("/");
   if (code !== raw) redirect(`/sala/${code}`);
-  return <RoomScreen config={webConfig()} code={code} />;
+  const config = webConfig();
+  return (
+    <>
+      {config.debug && <DebugStrip />}
+      <RoomScreen config={config} code={code} />
+    </>
+  );
 }

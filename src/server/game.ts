@@ -18,8 +18,10 @@ import {
 } from "@/domain/rules";
 import type { Player, Room, Votes } from "@/domain/types";
 import { allCards, buildPile } from "./cards";
+import { BOT_NAMES, botLean, debugOn, isTestCard } from "./debug";
 import { GameError } from "./errors";
 import { db } from "./firebase";
+import { countVotes } from "./stats";
 
 type Stored<T> = T & { expiresAt: Timestamp };
 
@@ -110,6 +112,13 @@ export async function createRoom(uid: string, rawName: string, deckIds: string[]
       };
       tx.create(roomRef(code), room);
       tx.create(playersRef(code).doc(uid), newPlayer(uid, name, 0, expiresAt));
+      if (debugOn()) {
+        BOT_NAMES.forEach((bot, i) => {
+          const id = `bot-${i + 1}`;
+          const seat = { ...newPlayer(id, bot, i + 1, expiresAt), bot: true };
+          tx.create(playersRef(code).doc(id), seat);
+        });
+      }
       tx.create(pileRef(code), { cards: [], used: [], expiresAt });
       return true;
     });
@@ -153,7 +162,7 @@ export async function leaveRoom(uid: string, code: string, targetUid = uid) {
       if (!target) return;
     }
     if (!target) throw notSeated();
-    const rest = seated.filter((p) => p.uid !== targetUid);
+    const rest = seated.filter((p) => p.uid !== targetUid && !p.bot);
     tx.update(playersRef(code).doc(targetUid), {
       status: targetUid === uid ? "left" : "kicked",
       active: false,
@@ -166,8 +175,8 @@ export async function leaveRoom(uid: string, code: string, targetUid = uid) {
       tx.update(roomRef(code), { hostUid: heir.uid, updatedAt: Date.now() });
     }
   });
-  const left = await playersRef(code).where("status", "==", "in").limit(1).get();
-  if (left.empty) await db.recursiveDelete(roomRef(code));
+  const left = await playersRef(code).where("status", "==", "in").get();
+  if (left.docs.every((d) => d.get("bot"))) await db.recursiveDelete(roomRef(code));
   else await revealIfEverybodyVoted(code);
 }
 
@@ -248,6 +257,15 @@ export async function vote(uid: string, code: string, seq: number, value: boolea
   if (playerSnap!.get("votedSeq") !== seq) await revealIfEverybodyVoted(code, seq);
 }
 
+/** Test mode: votes for a simulated player. */
+export async function botVote(uid: string, code: string, seq: number, botUid: string) {
+  if (!debugOn()) throw new GameError("debug-only", "Eso solo existe en el modo de prueba.", 403);
+  const [room, bot] = await db.getAll(roomRef(code), playersRef(code).doc(botUid));
+  requireHost(readRoom(room!), uid);
+  if (!bot!.get("bot") || bot!.get("status") !== "in") return;
+  await vote(botUid, code, seq, Math.random() < botLean(seq));
+}
+
 /** Runs after each vote. Reads are strongly consistent, so at least the last voter sees them all. */
 async function revealIfEverybodyVoted(code: string, seq?: number) {
   if (seq === undefined) {
@@ -293,6 +311,14 @@ export async function reveal(code: string, seq: number) {
       history: [...room.history, { card: room.card, votes }],
       updatedAt: now,
     });
+    if (!isTestCard(room.card!)) {
+      const people = seated.filter((p) => !p.bot && p.uid in votes);
+      countVotes(
+        tx,
+        room.card!,
+        people.map((p) => votes[p.uid]!),
+      );
+    }
   });
 }
 

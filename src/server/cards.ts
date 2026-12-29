@@ -1,5 +1,6 @@
 import "server-only";
 import type { Card } from "@/domain/types";
+import { debugOn, testCards } from "./debug";
 import { db } from "./firebase";
 
 const CACHE_MS = 10 * 60_000;
@@ -7,6 +8,7 @@ let cache: { at: number; cards: Map<string, Card> } | null = null;
 
 /** Every card in Firestore, kept in memory so a room does not re-read the decks. */
 export async function allCards(): Promise<Map<string, Card>> {
+  if (debugOn()) return testCards();
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.cards;
   const snap = await db.collection("decks").get();
   const cards = new Map<string, Card>();

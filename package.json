@@ -13,6 +13,7 @@
     "test:ci": "firebase emulators:exec --only firestore,auth --project demo-bancamos \"vitest run\"",
     "e2e": "firebase emulators:exec --only firestore,auth --project demo-bancamos \"playwright test --trace off\"",
     "seed": "tsx scripts/seed.ts",
+    "stats": "tsx scripts/stats.ts",
     "format": "prettier --write .",
     "pdf": "node docs/design/src/build.mjs"
   },

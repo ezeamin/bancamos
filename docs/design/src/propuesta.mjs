@@ -4,6 +4,10 @@ import { PHONES } from "./pantallas.mjs";
 const phone = (i, w) =>
   `<div class="phone" style="width:${w}mm;height:${(w * 844) / 390}mm;border-radius:${w * 0.13}mm"><img src="pantallas.png" style="width:${w * PHONES}mm;left:${-w * i}mm"></div>`;
 
+// Real captures of the app, taken by e2e/game.spec.ts (SHOTS=<dir>)
+const capture = (name, w) =>
+  `<div class="phone" style="width:${w}mm;height:${(w * 844) / 390}mm;border-radius:${w * 0.13}mm"><img src="../capturas/${name}.jpg" style="width:${w}mm;left:0"></div>`;
+
 const table = (head, rows, widths = []) =>
   `<table><thead><tr>${head.map((h, i) => `<th${widths[i] ? ` style="width:${widths[i]}"` : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 
@@ -16,7 +20,7 @@ const archDiagram = `<svg class="dia" viewBox="0 0 700 316">${defs}
   ${box(10, 104, 150, 92, "Celulares", "App web instalable")}
   ${box(284, 14, 174, 84, "Cloud Run", "Next.js, se apaga solo", "hot")}
   ${box(284, 202, 174, 84, "Firestore", "Cartas y salas activas", "hot")}
-  ${box(540, 14, 150, 84, "Firebase Auth", "Invitados, sin cuenta")}
+  ${box(540, 14, 150, 84, "Identity Platform", "Invitados, sin cuenta")}
   ${box(540, 202, 150, 84, "GitHub Actions", "Prueba y publica")}
   <path d="M160 126 C220 118 220 58 282 56"/><text x="84" y="66" class="l">Crear, votar, seguir</text>
   <path d="M282 244 C220 242 220 182 162 174"/><text x="104" y="246" class="l">Cambios en vivo</text>
@@ -57,24 +61,28 @@ export const propuestaHtml = (decks) => {
     <div class="coverfoot"><b>Propuesta de diseño y técnica</b><span>Diciembre de 2026</span></div></section>`;
 
   const pages = [
-    p("Así se juega", "Una persona crea la sala y las demás se suman con un código, un QR o un link. Nadie crea una cuenta: alcanza con poner un nombre. No hay puntaje ni ganador: el juego es la discusión que viene después.",
-      `<div class="flow">${[[1, "Armá la sala", "Ponés tu nombre y elegís los mazos. Podés mezclar los que quieras."], [2, "Se suman todos", "Escanean el QR o escriben cuatro letras. Aparecen en la mesa al instante."], [4, "Votan", "Diez segundos. Se ve quién ya votó, pero no qué votó."], [5, "Se revela", "Porcentaje y nombres de cada lado. Arranca la minoría a defenderse."]].map(([i, t, d], k) => `<div>${phone(i, 39)}<h3><span class="num">${k + 1}</span>${t}</h3><p>${d}</p></div>`).join("")}</div>
+    p("Así se juega", "Una persona crea la sala y las demás se suman con un código, un QR o un link. Nadie crea una cuenta: alcanza con poner un nombre. Son diez cartas y no hay ganador: el juego es la discusión que viene después.",
+      `<div class="flow">${[[1, "Armá la sala", "Ponés tu nombre y elegís los mazos. Podés mezclar los que quieras."], [2, "Se suman todos", "Escanean el QR o escriben cuatro letras. Aparecen en la mesa al instante."], [4, "Votan", "Diez segundos. Se ve quién ya votó, pero no qué votó."], [5, "Se revela", "Porcentaje y nombres de cada lado. Empieza a hablar quien levante la voz primero."]].map(([i, t, d], k) => `<div>${phone(i, 39)}<h3><span class="num">${k + 1}</span>${t}</h3><p>${d}</p></div>`).join("")}</div>
       <div class="cols two gap"><div><h3>Qué cambia frente al original</h3><p>El juego de Otra Ronda usa un solo celular para todo el grupo, con una cuenta de tres y pulgares en el aire. Acá cada jugador vota en su pantalla, el voto es secreto hasta el final y queda claro quién votó qué.</p></div>
       <div><h3>Qué se mantiene</h3><p>Una frase por carta, mazos por tema, sin cartas repetidas en la partida, sin ganadores, para mayores de 18 y con la opción de pasar una carta que incomoda.</p></div></div>`),
 
     p("Votar es lo único que importa", "Durante la ronda la pantalla tiene tres cosas: la carta, el reloj y el voto. Todo queda al alcance del pulgar.",
       `<div class="show mid">${phone(3, 72)}${phone(4, 72)}</div><div class="cols three gap"><div>
-      <h3>El reloj</h3><p>Arranca en 10 cuando aparece la carta. Todos ven el mismo tiempo, aunque un celular tenga la hora corrida.</p></div><div>
+      <h3>El reloj</h3><p>Arranca en 10 cuando aparece la carta. Todos ven el mismo tiempo, aunque un celular tenga la hora corrida. Desde el 3, el número rebota.</p></div><div>
       <h3>La mesa</h3><p>Cada jugador se enciende cuando vota. Eso apura a los demás sin adelantar nada.</p></div><div>
-      <h3>El voto</h3><p>Al tocar, la lente de vidrio se desliza hacia tu lado. Podés cambiarlo hasta que se revele.</p></div></div>`),
+      <h3>El voto</h3><p>Al tocar, la lente de vidrio se desliza hacia tu lado. Tu elección queda estampada en la carta y podés cambiarla hasta que se revele.</p></div></div>`),
 
     p("La revelación parte la pantalla", "El momento fuerte de cada ronda. Los dos colores entran desde los bordes y el lado con más votos se queda con más pantalla.",
       `<div class="show">${phone(5, 74)}<div class="notes wideNotes">
       <h3>El porcentaje</h3><p>Se calcula sobre los que votaron. Quien no llegó aparece aparte y no cuenta para ningún lado.</p>
       <h3>Los nombres</h3><p>Se ve a cada participante en su lado, con el nombre que eligió al entrar.</p>
-      <h3>Quién habla primero</h3><p>La app propone que arranque la minoría y la nombra.</p>
-      <h3>Casos especiales</h3>${table(["Resultado", "Qué dice la pantalla"], [["Empate", "«Mesa partida al medio». Arranca quien quiera."], ["Unanimidad", "Un solo color. «Acá no hay nada que discutir»."], ["Uno contra todos", "«Solo contra la mesa», con su nombre en grande."], ["Nadie votó", "«Se durmieron todos». La carta se puede repetir."]], ["34%"])}
+      <h3>Tu veredicto</h3><p>Cada celular dice cómo te fue. Si votaste con la mayoría, caen papelitos.</p>
+      <h3>Casos especiales</h3>${table(["Resultado", "Qué dice la pantalla"], [["Empate", "«¡Empate! Mesa partida al medio»."], ["Unanimidad", "Un solo color y papelitos. «Acá no hay nada que discutir»."], ["Uno contra todos", "«¡Vos contra todos!», solo en su celular."], ["Nadie votó", "«Se durmieron. No votó nadie»."]], ["34%"])}
       <h3>Seguir</h3><p>El anfitrión pasa a la próxima carta cuando la discusión se agota.</p></div></div>`),
+
+    p("Diez cartas y la mesa se conoce", "La partida termina en la décima carta. Ahí cada uno ve cuánto coincidió con los demás.",
+      `<div class="show three">${capture("revelacion", 55)}${capture("contra-todos", 55)}${capture("resumen", 55)}</div>
+      <div class="cols three gap"><div><h3>La revelación</h3><p>Los colores empujan hasta su lugar, aparecen los números y cae el veredicto de cada uno.</p></div><div><h3>Tu coincidencia</h3><p>Un porcentaje con cada jugador y el promedio con la mesa. Solo cuentan las cartas que votaron los dos.</p></div><div><h3>Jugar otra vez</h3><p>El anfitrión reinicia y todos vuelven a la sala de espera, con los mismos nombres y mazos.</p></div></div>`),
 
     p("Entrar tiene que tomar segundos", "La mayoría va a llegar por un mensaje o un QR, con la partida por arrancar. El recorrido está pensado para esa persona.",
       `<div class="show three">${phone(0, 55)}${phone(1, 55)}${phone(2, 55)}</div>
@@ -92,17 +100,17 @@ export const propuestaHtml = (decks) => {
         ["Alguien no vota", "A los 10 segundos se revela igual. Figura como que no llegó a votar."],
         ["No vota dos cartas seguidas", "Queda como ausente y la mesa deja de esperarlo. Vuelve a contar apenas vota."],
         ["Se corta internet o recarga", "Al volver con el mismo navegador retoma la sala, la carta y su voto."],
-        ["Llega tarde", "Entra cuando quiera y juega desde la carta siguiente."],
+        ["Llega tarde", "Entra cuando quiera y puede votar la carta que está en la mesa."],
         ["Se va el anfitrión", "Pasa a ser anfitrión el jugador que lleva más tiempo en la sala."],
         ["El anfitrión desaparece sin avisar", "Si pasan dos minutos sin carta nueva, cualquiera puede tocar «Tomar la posta»."],
         ["Una carta incomoda", "El anfitrión toca «Pasar carta». No se revela ningún voto."],
-        ["Se terminan las cartas", "La app avisa y ofrece sumar otro mazo o terminar."],
+        ["Se terminan las cartas", "Se mezclan de nuevo. Entre partidas de la misma sala no se repiten hasta agotar los mazos."],
         ["Juegan dos personas", "Funciona igual. Con uno solo no se puede empezar."],
         ["Se apaga la pantalla", "La app pide mantenerla encendida mientras la sala está abierta."],
         ["Cambia de celular o de navegador", "Entra como jugador nuevo. El anterior queda como ausente."],
         ["Se suma alguien que sobra", "El anfitrión lo saca tocando su nombre en la mesa."],
       ], ["36%"]) +
-      `<h3 class="mt">Los estados de una sala</h3><div class="states"><span>Esperando</span><i></i><span class="y">Votando</span><i></i><span class="r">Revelada</span><i></i><span>Terminada</span></div><p>Entre «Votando» y «Revelada» se va y vuelve con cada carta. Al terminar, la sala se borra.</p>`),
+      `<h3 class="mt">Los estados de una sala</h3><div class="states"><span>Esperando</span><i></i><span class="y">Votando</span><i></i><span class="r">Revelada</span><i></i><span>Resumen</span></div><p>Entre «Votando» y «Revelada» se va y vuelve diez veces. Desde el resumen, el anfitrión vuelve a «Esperando» o termina la sala, que se borra.</p>`),
 
     p("Cómo funciona por dentro", "Los celulares leen los cambios directo de Firestore y le piden las acciones al servidor. Así Cloud Run trabaja solo cuando alguien toca un botón y puede apagarse mientras la mesa discute.",
       `${archDiagram}
@@ -110,7 +118,7 @@ export const propuestaHtml = (decks) => {
       <div><h3>Qué pasa si está apagado</h3><p>El primer toque despierta al servidor y puede demorar unos segundos. Le toca a quien crea la sala. Si se durmió en una charla larga, se demora la carta nueva, pero nunca se come tiempo del reloj.</p></div></div>
       ${table(["Pieza", "Elección", "Motivo"], [
         ["Aplicación", "Next.js, React, TypeScript, Tailwind", "La misma base que Zancada y Freezer."],
-        ["Entrada", "Firebase Auth en modo anónimo", "Cada navegador recibe una identidad invisible, sin mail ni contraseña. Con ella Firestore sabe quién vota y qué puede leer."],
+        ["Entrada", "Identity Platform en modo anónimo", "Cada navegador recibe una identidad invisible, sin mail ni contraseña. Con ella Firestore sabe quién vota y qué puede leer."],
         ["Tiempo real", "Escucha de Firestore", "Sin servidor propio prendido."],
         ["Movimiento", "Motion y Liquid Glass UI", "Ya probados en Zancada."],
         ["Pruebas", "Vitest, emulador y Playwright", "Con varios celulares simulados en la misma sala."],
@@ -120,15 +128,16 @@ export const propuestaHtml = (decks) => {
       `${seqDiagram}
       <div class="cols three gap"><div><h3>No depende de un temporizador</h3><p>Un Cloud Run apagado no puede contar hasta 10. Por eso avisan los celulares y el servidor comprueba que la hora realmente pasó.</p></div><div><h3>Se revela una vez</h3><p>Si diez celulares avisan juntos, una transacción acepta el primero y descarta el resto.</p></div><div><h3>Votos sin pisarse</h3><p>Cada voto se guarda en su propio documento. Veinte personas pueden votar en el mismo segundo.</p></div></div>`),
 
-    p("Qué se guarda y por cuánto tiempo", "Las cartas quedan. Las partidas no.",
+    p("Qué se guarda y por cuánto tiempo", "Quedan las cartas y un conteo total de cada una. Las partidas no.",
       table(["Documento en Firestore", "Contenido", "Quién lo lee"], [
         ["<code>decks/{mazo}</code>", "Nombre, descripción y sus frases", "Servidor"],
-        ["<code>rooms/{código}</code>", "Estado, anfitrión, carta actual, hora de cierre y resultado", "Jugadores de la sala"],
+        ["<code>stats/{carta}</code>", "Cuántas veces se bancó y cuántas no, sin nombres", "Nadie desde la app"],
+        ["<code>rooms/{código}</code>", "Estado, anfitrión, carta actual, hora de cierre y resultados de la partida", "Jugadores de la sala"],
         ["<code>rooms/{código}/players/{uid}</code>", "Nombre en la mesa y última carta que votó", "Jugadores de la sala"],
         ["<code>rooms/{código}/votes/{uid}</code>", "Voto de la carta actual", "Solo quien votó"],
         ["<code>rooms/{código}/private/pile</code>", "Orden mezclado de las cartas que faltan", "Servidor"],
       ], ["40%", "38%"]) +
-      `<div class="cols two gap"><div><h3>Borrado</h3><p>Al pasar de carta se borran los votos anteriores. Al terminar la partida se borra la sala completa.</p><p>Si nadie la termina, vence a las 12 horas: la app la da por cerrada y Firestore la elimina sola, normalmente dentro de las 24 horas siguientes. No hay copias de respaldo ni registros con nombres o votos.</p></div>
+      `<div class="cols two gap"><div><h3>Borrado</h3><p>Cada voto pisa al anterior. Las diez cartas de la partida quedan en la sala solo para calcular el resumen. Al reiniciar se borran, y al terminar la sala se borra todo.</p><p>Si nadie la termina, vence a las 12 horas: la app la da por cerrada y Firestore la elimina sola, normalmente dentro de las 24 horas siguientes. No hay copias de respaldo ni registros con nombres o votos.</p></div>
       <div><h3>Lo que sí queda</h3><p>Una identidad anónima por navegador: un código al azar, sin nombre, mail ni foto. Se borra sola a partir de los 30 días. Terminada la partida, el nombre que usaste queda guardado solo en tu celular.</p></div></div>
       <h3 class="mt">Seguridad</h3>${table(["Riesgo", "Protección"], [
         ["Espiar votos antes de tiempo", "Las reglas de Firestore no entregan votos ajenos. No alcanza con abrir las herramientas del navegador."],
@@ -150,17 +159,17 @@ export const propuestaHtml = (decks) => {
         ["Secret Manager", "Los dos lo usan", "No hace falta: esta app no tiene secretos propios."],
       ], ["29%", "17%"]) +
       `<h3 class="mt">De un cambio a producción</h3><div class="states pipe"><span>Pull request</span><i></i><span>Pruebas</span><i></i><span>Merge a main</span><i></i><span>Imagen</span><i></i><span>Cloud Run</span><i></i><span>Control de salud</span></div>
-      <div class="note"><h3>Cuidados por ser un repo público</h3><p>Zancada publica el plan de Terraform como comentario y como archivo en cada pull request. En un repo público lo vería cualquiera, así que acá los pull requests solo validan formato y sintaxis, sin credenciales. La cuenta de facturación va como secreto de GitHub. Las librerías copiadas llevan su licencia.</p></div>`),
+      <div class="note"><h3>Cuidados por ser un repo público</h3><p>Zancada publica el plan de Terraform como comentario y como archivo en cada pull request. En un repo público lo vería cualquiera, así que acá los pull requests solo validan formato y sintaxis, sin credenciales. El presupuesto se crea a mano, para que la cuenta de facturación no aparezca en el repo. Las librerías copiadas llevan su licencia.</p></div>`),
 
     p("Cuánto cuesta", "Para juntadas de amigos debería quedar dentro de la capa gratuita. El límite que se alcanza primero es el de lecturas de Firestore.",
-      table(["Servicio", "Gratis", "Una partida de 10 personas y 40 cartas"], [
+      table(["Servicio", "Gratis", "Cuatro partidas seguidas de 10 personas"], [
         ["Lecturas de Firestore", "50.000 por día", "Unas 7.000"],
         ["Escrituras de Firestore", "20.000 por día", "Unas 900"],
-        ["Borrados de Firestore", "20.000 por día", "Unos 400"],
+        ["Borrados de Firestore", "20.000 por día", "Menos de 100"],
         ["Pedidos a Cloud Run", "2 millones por mes", "Unos 500"],
         ["CPU de Cloud Run", "180.000 segundos por mes", "Unos pocos minutos"],
       ], ["30%", "28%"]) +
-      `<p class="mt">Alcanza para unas <b>7 partidas grandes por día</b> sin pagar. Pasado ese punto se cobra el excedente. El consumo por partida es una estimación hecha a partir de este diseño y se va a medir con el emulador. Los borrados automáticos por vencimiento se cobran aparte, pero solo ocurren en salas abandonadas. La capa gratuita de Cloud Run se comparte entre todos los proyectos de la misma cuenta de facturación, incluidos Zancada y Freezer.</p>
+      `<p class="mt">Alcanza para unas <b>28 partidas de diez personas por día</b> sin pagar. Pasado ese punto se cobra el excedente. El consumo es una estimación hecha a partir del diseño, no una medición. Los borrados automáticos por vencimiento se cobran aparte, pero solo ocurren en salas abandonadas. La capa gratuita de Cloud Run se comparte entre todos los proyectos de la misma cuenta de facturación, incluidos Zancada y Freezer.</p>
       <h3 class="mt">Etapas</h3>${table(["Etapa", "Qué queda funcionando"], [
         ["1. Base", "App vacía publicada en Cloud Run desde GitHub, con Terraform y entrada como invitado."],
         ["2. Partida", "Crear sala, unirse, votar, revelar y terminar. Reglas de Firestore y pruebas con varios jugadores."],
@@ -168,13 +177,14 @@ export const propuestaHtml = (decks) => {
         ["4. Mesa real", "Casos raros, instalación en el celular y una partida de prueba con amigos."],
       ], ["20%"])}`),
 
-    p("Qué necesito de vos", "Con esto aprobado empiezo por la etapa 1.",
-      `<ol class="todo"><li><h3>Crear el proyecto en GCP</h3><p>Con facturación activa. El nombre puede ser «bancamos», pero el ID es único en todo Google: si está ocupado, va a quedar algo como <code>bancamos-123456</code>. Pasame ese ID.</p></li>
-      <li><h3>Aprobar los despliegues de infraestructura</h3><p>GitHub te va a pedir confirmación antes de cada cambio de Terraform.</p></li>
+    p("Qué queda en tus manos", "La app ya está hecha y se publica sola con cada cambio en main.",
+      `<ol class="todo"><li><h3>Aprobar los cambios de infraestructura</h3><p>GitHub te pide confirmación antes de cada cambio de Terraform.</p></li>
+      <li><h3>Jugar una partida real</h3><p>Con varios celulares distintos. Es la única prueba que no se puede simular.</p></li>
       <li><h3>Leer las cartas</h3><p>Están en las páginas siguientes, numeradas. Decime qué números sacar o cambiar.</p></li></ol>
       <h3 class="mt">Decisiones que tomé y podés cambiar</h3>${table(["Decisión", "Alternativa"], [
         ["Los 10 segundos arrancan cuando aparece la carta", "Que el anfitrión la lea en voz alta y después largue el reloj"],
         ["Solo el anfitrión pasa de carta", "Que pueda hacerlo cualquiera"],
+        ["La partida dura diez cartas", "Que el anfitrión elija cuántas"],
         ["Se puede cambiar el voto hasta la revelación", "Que el primer toque sea definitivo"],
         ["Se juega como invitado, sin cuenta", "Entrar con Google. Suma un paso y solo serviría para guardar algo entre partidas"],
         ["Las cartas están a la vista en el repo público", "Cargarlas solo en Firestore, para no arruinar la sorpresa"],

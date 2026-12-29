@@ -7,12 +7,13 @@ import {
 } from "@firebase/rules-unit-testing";
 import { Timestamp } from "firebase-admin/firestore";
 import { collection, doc, getDoc, getDocs, setDoc } from "firebase/firestore";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { DECK_IDS } from "@/domain/decks";
 import { CLAIM_AFTER_MS, GRACE_MS, ROUNDS } from "@/domain/rules";
 import type { Player, Room } from "@/domain/types";
 import { db } from "./firebase";
 import * as game from "./game";
+import { statsRef } from "./stats";
 
 const DECKS = ["la-banda", "polemica"];
 const room = async (code: string) => (await db.doc(`rooms/${code}`).get()).data() as Room;
@@ -226,5 +227,53 @@ describe("security rules", () => {
 
     await game.leaveRoom("a", code, "b");
     await assertFails(getDoc(doc(b, `rooms/${code}`)));
+  });
+});
+
+describe("totals per card", () => {
+  it("adds up votes once per reveal, and phones cannot read them", async () => {
+    const code = await table("s1", "s2", "s3");
+    const { seq, card } = await start(code, "s1");
+    const before = (await statsRef(card!.text).get()).data() ?? { banco: 0, noBanco: 0, rounds: 0 };
+    await game.vote("s1", code, seq, true);
+    await game.vote("s2", code, seq, false);
+    await game.vote("s2", code, seq, true); // changed their mind: counts once
+    await game.vote("s3", code, seq, false);
+    await game.reveal(code, seq);
+    const after = (await statsRef(card!.text).get()).data()!;
+    expect(after.banco - before.banco).toBe(2);
+    expect(after.noBanco - before.noBanco).toBe(1);
+    expect(after.rounds - before.rounds).toBe(1);
+
+    const phone = env.authenticatedContext("s1").firestore();
+    await assertFails(getDocs(collection(phone, "stats")));
+  });
+});
+
+describe("test mode", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("plays with one person, made-up cards and no totals", async () => {
+    vi.stubEnv("DEBUG_GAME", "true");
+    const code = await table("solo");
+    const { seq, card } = await start(code, "solo");
+    expect(card!.id).toMatch(/^test:/);
+    await game.vote("solo", code, seq, true);
+    for (let i = 1; i <= 5; i++) await game.botVote("solo", code, seq, `bot-${i}`);
+    const r = await room(code);
+    expect(r.phase).toBe("reveal");
+    expect(Object.keys(r.history[0]!.votes)).toHaveLength(6);
+    expect((await statsRef(card!.text).get()).exists).toBe(false);
+
+    // nobody real is left: bots never inherit the room
+    await game.leaveRoom("solo", code);
+    expect((await db.doc(`rooms/${code}`).get()).exists).toBe(false);
+  });
+
+  it("does not exist in the real game", async () => {
+    const code = await table("r1", "r2");
+    const { seq } = await start(code, "r1");
+    await expect(game.botVote("r1", code, seq, "r2")).rejects.toMatchObject({ code: "debug-only" });
+    expect((await player(code, "bot-1")) ?? null).toBeNull();
   });
 });
