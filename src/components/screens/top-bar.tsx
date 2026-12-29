@@ -46,6 +46,7 @@ export function TopBar({ table, right }: { table: Table; right?: ReactNode }) {
           Carta {room.round} de {ROUNDS}
         </span>
       )}
+      {room.phase === "summary" && <span className="count">Coincidiste con la mesa</span>}
       <span className="top-right">{right}</span>
     </header>
   );

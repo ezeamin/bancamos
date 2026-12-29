@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { act } from "@/client/api";
 import type { WebConfig } from "@/client/firebase";
+import { glide, quick } from "@/client/motion";
 import { useStored } from "@/client/storage";
 import { Button } from "@/components/ui/button";
 import { DeckPicker } from "@/components/ui/deck-picker";
@@ -12,10 +13,10 @@ import { CODE_LENGTH, NAME_MAX, cleanName, normalizeCode } from "@/domain/rules"
 
 type Step = "home" | "decks" | "code";
 const step = {
-  initial: { opacity: 0, x: 40 },
+  initial: { opacity: 0, x: 16 },
   animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -40 },
-  transition: { type: "spring", stiffness: 380, damping: 34 },
+  exit: { opacity: 0, x: -16 },
+  transition: quick,
 } as const;
 
 export function Home({ config }: { config: WebConfig }) {
@@ -67,9 +68,14 @@ export function Home({ config }: { config: WebConfig }) {
                 <motion.div
                   key={id}
                   className="fan-card"
-                  initial={{ y: 260, rotate: 0, x: 0 }}
-                  animate={{ y: [6, 6, 0][i], rotate: [-13, 14, 2][i], x: [-66, 66, 0][i] }}
-                  transition={{ type: "spring", stiffness: 190, damping: 17, delay: 0.12 * i }}
+                  initial={{ opacity: 0, y: 60, rotate: 0, x: 0 }}
+                  animate={{
+                    opacity: 1,
+                    y: [6, 6, 0][i],
+                    rotate: [-13, 14, 2][i],
+                    x: [-66, 66, 0][i],
+                  }}
+                  transition={{ ...glide, duration: 0.7 }}
                 >
                   <Naipe
                     deckId={id}

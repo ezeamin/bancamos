@@ -13,6 +13,8 @@
   --no: #e5354b;
   --ink: #0a2a21;
   --bottom: max(18px, env(safe-area-inset-bottom));
+  /* providers.tsx corrects it in the installed app on iPhones, which report a shorter screen */
+  --app-h: 100dvh;
   color-scheme: dark;
 }
 
@@ -23,7 +25,9 @@ html {
 body {
   font-family: var(--font-archivo), system-ui, sans-serif;
   color: #fff;
-  min-height: 100dvh;
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--app-h);
   overflow: hidden;
   background: radial-gradient(120% 60% at 50% 38%, #1b7d64 0%, #0f5341 48%, #082f25 100%) fixed;
   -webkit-tap-highlight-color: transparent;
@@ -63,15 +67,15 @@ input:focus-visible {
   position: relative;
   width: 100%;
   max-width: 480px;
-  height: 100dvh;
+  height: var(--app-h);
   margin: 0 auto;
-  padding: max(16px, calc(env(safe-area-inset-top) + 8px)) 22px var(--bottom);
+  padding: max(16px, calc(env(safe-area-inset-top) + 2px)) 22px var(--bottom);
   display: flex;
   flex-direction: column;
 }
 .stage {
   position: relative;
-  height: 100dvh;
+  height: var(--app-h);
 }
 .center {
   align-items: center;
@@ -93,8 +97,10 @@ input:focus-visible {
   overflow-y: auto;
   touch-action: pan-y;
   margin: 0 -22px;
-  padding: 0 22px 12px;
+  padding: 12px 22px 16px;
   scrollbar-width: none;
+  /* what scrolls fades out instead of being cut */
+  mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent);
 }
 .dock {
   margin-top: auto;
@@ -198,6 +204,12 @@ h2.wide {
   box-shadow: none;
   cursor: default;
 }
+.btn {
+  transition: translate 0.09s ease-out;
+}
+.btn:active:not(:disabled) {
+  translate: 0 3px;
+}
 .btn.busy {
   opacity: 0.75;
 }
@@ -268,7 +280,7 @@ h1.code {
   place-items: center;
 }
 .toast {
-  position: fixed;
+  position: absolute;
   z-index: 90;
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
@@ -433,6 +445,8 @@ h1.code {
   flex: none;
 }
 .check i {
+  opacity: 0;
+  transition: opacity 0.15s;
   width: 32px;
   height: 32px;
   margin: -2px;
@@ -443,6 +457,10 @@ h1.code {
   color: var(--ink-text);
   font-style: normal;
   font-weight: 900;
+}
+
+.on .check i {
+  opacity: 1;
 }
 
 /* --- top bar --- */
@@ -471,6 +489,7 @@ h1.code {
   width: 25px;
 }
 .count {
+  white-space: nowrap;
   font-weight: 680;
   font-size: 17px;
   position: absolute;
@@ -559,7 +578,7 @@ h1.code {
 
 /* --- sheets --- */
 .sheet-root {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 70;
 }
@@ -575,7 +594,7 @@ h1.code {
   bottom: 0;
   margin: 0 auto;
   max-width: 480px;
-  max-height: 88dvh;
+  max-height: calc(var(--app-h) * 0.88);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -706,15 +725,6 @@ h1.code {
 }
 .lean {
   height: 100%;
-}
-.card-back {
-  position: absolute;
-  inset: 0;
-  border-radius: 24px;
-  border: 11px solid #fff;
-  background:
-    repeating-linear-gradient(45deg, #ffffff30 0 3px, transparent 3px 14px),
-    repeating-linear-gradient(-45deg, #ffffff30 0 3px, transparent 3px 14px), #c9283e;
 }
 .stamp {
   position: absolute;
@@ -881,14 +891,14 @@ h1.code {
 }
 .half-in {
   height: 100%;
-  padding: 18px 24px 46px;
+  padding: 18px 24px var(--gap, 46px);
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 12px;
 }
 .half.no .half-in {
-  padding: 46px 24px 18px;
+  padding: var(--gap, 46px) 24px 18px;
 }
 .score {
   display: flex;
@@ -972,12 +982,18 @@ h1.code {
   text-wrap: balance;
   box-shadow: 0 12px 30px #00000047;
 }
-.verdict {
+.verdict-veil {
   position: absolute;
-  z-index: 10;
-  left: 26px;
-  right: 26px;
-  top: calc(50% - 78px);
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  align-items: center;
+  padding: 0 26px;
+  background: #0000008c;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.verdict {
   display: grid;
   gap: 9px;
   text-align: center;
@@ -985,9 +1001,7 @@ h1.code {
   border-radius: 28px;
   background: #fff;
   color: var(--ink-text);
-  box-shadow:
-    0 0 0 7px #ffffff59,
-    0 26px 70px #0000008c;
+  box-shadow: 0 26px 70px #0000008c;
 }
 .verdict b {
   font-size: clamp(30px, 9.4vw, 42px);
@@ -1135,13 +1149,13 @@ h2.small-title {
 }
 @keyframes dealing {
   50% {
-    transform: translateY(-18px) rotate(8deg);
+    opacity: 0.35;
   }
 }
 
 /* test deployments only */
 .debug-strip {
-  position: fixed;
+  position: absolute;
   z-index: 90;
   inset: auto 0 max(1px, calc(env(safe-area-inset-bottom) - 15px));
   color: #ffffffb8;

@@ -2,7 +2,7 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { serverNow } from "@/client/api";
-import { voteBurst } from "@/client/fx";
+import { SETTLE, glide, quick } from "@/client/motion";
 import { buzz, sound, unlockSound } from "@/client/sound";
 import { Avatar } from "@/components/ui/avatar";
 import { Naipe } from "@/components/ui/naipe";
@@ -68,8 +68,8 @@ function Clock({ left }: { left: number }) {
       className={`clock ${left <= HURRY ? "hurry" : ""}`}
       role="timer"
       aria-label={`Quedan ${left} segundos`}
-      animate={{ scale: left <= HURRY ? 1.45 : 1 }}
-      transition={{ type: "spring", stiffness: 300, damping: 12 }}
+      animate={{ scale: left <= HURRY ? 1.3 : 1 }}
+      transition={quick}
     >
       <svg viewBox="0 0 60 60" aria-hidden>
         <circle cx="30" cy="30" r="26" className="track" />
@@ -85,19 +85,13 @@ function Clock({ left }: { left: number }) {
           transition={{ duration: 1, ease: "linear" }}
         />
       </svg>
-      {/* a new key each second replays the bounce */}
+      {/* a new key each second replays the beat */}
       <motion.b
         key={left}
-        data-bounce={hurry || undefined}
-        initial={hurry ? { y: -34, scale: 1.7 } : { scale: 1.15 }}
-        animate={
-          hurry
-            ? { y: [-34, 0, -15, 0, -5, 0], scale: [1.7, 0.82, 1.14, 0.95, 1.03, 1] }
-            : { scale: 1 }
-        }
-        transition={
-          hurry ? { duration: 0.78, times: [0, 0.28, 0.5, 0.7, 0.85, 1] } : { duration: 0.2 }
-        }
+        data-hurry={hurry || undefined}
+        initial={hurry ? { scale: 1.6, opacity: 0.4 } : false}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.38, ease: SETTLE }}
       >
         {left}
       </motion.b>
@@ -121,11 +115,7 @@ export function Voting({ table }: { table: Table }) {
   const rotate = useTransform(lean, [-1, 0, 1], [-3.2, 0, 3.2]);
   const x = useTransform(lean, [-1, 0, 1], [-9, 0, 9]);
   useEffect(() => {
-    const run = animate(lean, mine === null ? 0 : mine ? 1 : -1, {
-      type: "spring",
-      stiffness: 330,
-      damping: 11,
-    });
+    const run = animate(lean, mine === null ? 0 : mine ? 1 : -1, glide);
     return () => run.stop();
   }, [mine, lean]);
 
@@ -150,7 +140,6 @@ export function Voting({ table }: { table: Table }) {
     setPending({ seq: room.seq, value });
     (value ? sound.yes : sound.no)();
     buzz(28);
-    voteBurst(value);
     void send({ type: "vote", seq: room.seq, value }).then((ok) => {
       if (!ok) setPending(null);
     });
@@ -179,10 +168,10 @@ export function Voting({ table }: { table: Table }) {
           <motion.div
             key={room.seq}
             className="deal"
-            initial={{ y: -620, rotate: -22, rotateY: 180 }}
-            animate={{ y: 0, rotate: 0, rotateY: 0 }}
-            exit={{ x: -460, rotate: -24, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 120, damping: 15 }}
+            initial={{ y: -620, rotate: -7 }}
+            animate={{ y: 0, rotate: 0 }}
+            exit={{ x: -460, rotate: -8, opacity: 0 }}
+            transition={glide}
           >
             <motion.div style={{ rotate, x }} className="lean">
               <Naipe deckId={room.card!.deckId} text={room.card!.text}>
@@ -191,10 +180,10 @@ export function Voting({ table }: { table: Table }) {
                     <motion.span
                       key={String(mine)}
                       className={`stamp wide ${mine ? "yes" : "no"}`}
-                      initial={{ scale: 3.2, opacity: 0, rotate: mine ? 14 : -26 }}
-                      animate={{ scale: 1, opacity: 1, rotate: mine ? -8 : -12 }}
-                      exit={{ scale: 0.4, opacity: 0 }}
-                      transition={{ type: "spring", stiffness: 520, damping: 19 }}
+                      initial={{ scale: 1.25, opacity: 0, rotate: mine ? -8 : -12 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16, ease: "easeIn" }}
                     >
                       <Thumb down={!mine} />
                       {mine ? "Banco" : "No banco"}
@@ -203,14 +192,6 @@ export function Voting({ table }: { table: Table }) {
                 </AnimatePresence>
               </Naipe>
             </motion.div>
-            {/* Hidden halfway through the turn. Not with backface-visibility: Safari left it on top. */}
-            <motion.div
-              className="card-back"
-              aria-hidden
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 0 }}
-              transition={{ delay: 0.15, duration: 0.01 }}
-            />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -219,14 +200,9 @@ export function Voting({ table }: { table: Table }) {
         {seated.map((p) => {
           const voted = p.votedSeq === room.seq;
           return (
-            <motion.span
-              key={p.uid}
-              className={voted ? "seat voted" : "seat"}
-              animate={voted ? { y: [0, -16, 0], scale: [1, 1.22, 1] } : { y: 0, scale: 1 }}
-              transition={{ duration: 0.42 }}
-            >
+            <span key={p.uid} className={voted ? "seat voted" : "seat"}>
               <Avatar player={p} />
-            </motion.span>
+            </span>
           );
         })}
       </div>

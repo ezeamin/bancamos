@@ -1,5 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
+import { SETTLE } from "@/client/motion";
 import { useEffect, useRef, type ReactNode } from "react";
 
 export function Sheet({
@@ -43,7 +44,7 @@ export function Sheet({
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={{ type: "spring", stiffness: 380, damping: 36 }}
+            transition={{ duration: 0.32, ease: SETTLE }}
           >
             <div className="sheet-head">
               <h2 className="wide">{title}</h2>
