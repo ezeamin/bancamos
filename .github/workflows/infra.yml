@@ -45,7 +45,8 @@ jobs:
           service_account: ${{ vars.TERRAFORM_SA }}
       - run: terraform init -input=false -backend-config="bucket=${{ vars.GCP_PROJECT_ID }}-tfstate"
       # Logs are public: list what changes, not the values.
-      - run: terraform plan -input=false -no-color -out=tfplan | grep -E '^  # |^Plan:|^No changes' || true
+      - run: |
+          terraform plan -input=false -no-color -out=tfplan | grep -E '^  # |^Plan:|^No changes' || true
       - run: |
           set -o pipefail
           test -f tfplan
