@@ -203,7 +203,14 @@ export function Voting({ table }: { table: Table }) {
                 </AnimatePresence>
               </Naipe>
             </motion.div>
-            <div className="card-back" aria-hidden />
+            {/* Hidden halfway through the turn. Not with backface-visibility: Safari left it on top. */}
+            <motion.div
+              className="card-back"
+              aria-hidden
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 0 }}
+              transition={{ delay: 0.15, duration: 0.01 }}
+            />
           </motion.div>
         </AnimatePresence>
       </div>
