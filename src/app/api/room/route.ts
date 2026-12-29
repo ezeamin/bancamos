@@ -1,5 +1,4 @@
-import { actionSchema, type Action, type ActionResult } from "@/domain/actions";
-import type { Room } from "@/domain/types";
+import { actionSchema, type Action, type ActionResult, type View } from "@/domain/actions";
 import { GameError } from "@/server/errors";
 import { auth } from "@/server/firebase";
 import * as game from "@/server/game";
@@ -7,22 +6,30 @@ import { limit } from "@/server/limits";
 
 const MINUTE = 60_000;
 
+/** Sends the table along with the code, so the phone can show it without asking again. */
+const seated = async (uid: string, { code }: { code: string }) => ({
+  code,
+  ...(await game.look(uid, code)),
+});
+
 async function run(
   uid: string,
   ip: string,
   a: Action,
-): Promise<{ code?: string; room?: Room | null } | void> {
+): Promise<({ code?: string } & Partial<View>) | void> {
   switch (a.type) {
     case "hello":
       return;
     case "create":
-      limit(`create:${uid}`, 6, 10 * MINUTE);
+      limit(`create:${uid}`, 12, 10 * MINUTE);
       limit(`create:${ip}`, 30, 10 * MINUTE);
-      return game.createRoom(uid, a.name, a.decks);
+      return seated(uid, await game.createRoom(uid, a.name, a.decks, a.key));
     case "join":
       limit(`join:${uid}`, 20, MINUTE);
       limit(`join:${ip}`, 90, MINUTE);
-      return game.joinRoom(uid, a.code, a.name);
+      return seated(uid, await game.joinRoom(uid, a.code, a.name));
+    case "look":
+      return game.look(uid, a.code);
     case "leave":
       return game.leaveRoom(uid, a.code);
     case "kick":
@@ -39,7 +46,7 @@ async function run(
       return game.botVote(uid, a.code, a.seq, a.uid);
     case "reveal":
       await game.reveal(a.code, a.seq);
-      return { room: await game.look(uid, a.code) };
+      return game.look(uid, a.code);
     case "restart":
       return game.restart(uid, a.code);
     case "claim":

@@ -1,14 +1,16 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { act } from "@/client/api";
+import { act, newKey } from "@/client/api";
 import type { WebConfig } from "@/client/firebase";
+import type { Seed } from "@/client/use-room";
 import { useStored } from "@/client/storage";
 import { Button } from "@/components/ui/button";
 import { DeckPicker } from "@/components/ui/deck-picker";
 import { Naipe } from "@/components/ui/naipe";
 import { CODE_LENGTH, NAME_MAX, cleanName, normalizeCode } from "@/domain/rules";
+import { RoomScreen } from "./room";
 
 type Step = "home" | "decks" | "code";
 const step = {
@@ -19,7 +21,8 @@ const step = {
 } as const;
 
 export function Home({ config }: { config: WebConfig }) {
-  const router = useRouter();
+  const path = usePathname();
+  const [entered, setEntered] = useState<Seed | null>(null);
   const [stored, remember] = useStored("bancamos:name");
   const [typed, setTyped] = useState<string | null>(null);
   const name = typed ?? stored;
@@ -40,13 +43,22 @@ export function Home({ config }: { config: WebConfig }) {
     setBusy(true);
     setError("");
     try {
-      const { code: room } = await act(config, action);
-      router.push(`/sala/${room}`);
+      const { uid, room, players } = await act(config, action);
+      if (!room || !players) throw new Error("No pudimos abrir la sala. Probá de nuevo.");
+      // The answer already has the table: show it here instead of asking for another page.
+      setEntered({ uid, room, players });
+      setAt("home");
+      setCode("");
+      window.history.pushState(null, "", `/sala/${room.code}`);
     } catch (e) {
       setError((e as Error).message);
-      setBusy(false);
     }
+    setBusy(false);
   };
+
+  if (entered && path === `/sala/${entered.room.code}`) {
+    return <RoomScreen config={config} code={entered.room.code} seed={entered} />;
+  }
 
   return (
     <main className="screen">
@@ -125,7 +137,7 @@ export function Home({ config }: { config: WebConfig }) {
               <Button
                 busy={busy}
                 disabled={!decks.length}
-                onClick={() => enter({ type: "create", name, decks })}
+                onClick={() => enter({ type: "create", name, decks, key: newKey() })}
               >
                 {busy ? "Creando…" : "Crear sala"}
               </Button>

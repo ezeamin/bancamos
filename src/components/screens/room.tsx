@@ -2,10 +2,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActionError, act } from "@/client/api";
+import { ActionError } from "@/client/api";
 import type { WebConfig } from "@/client/firebase";
 import { useStored } from "@/client/storage";
-import { useRoom } from "@/client/use-room";
+import { useRoom, type Seed } from "@/client/use-room";
 import { useWakeLock } from "@/client/use-wake-lock";
 import { Button } from "@/components/ui/button";
 import type { Action } from "@/domain/actions";
@@ -34,8 +34,19 @@ export type Table = {
   openMenu: () => void;
 };
 
-export function RoomScreen({ config, code }: { config: WebConfig; code: string }) {
-  const { seat, uid, room, players, myVote, catchUp } = useRoom(config, code);
+type Ask = ReturnType<typeof useRoom>["ask"];
+
+/** `seed` is the table as it came when creating or joining: it shows at once, without loading. */
+export function RoomScreen({
+  config,
+  code,
+  seed,
+}: {
+  config: WebConfig;
+  code: string;
+  seed?: Seed;
+}) {
+  const { seat, uid, room, players, myVote, ask } = useRoom(config, code, seed);
   const [toast, setToast] = useState("");
   const [menu, setMenu] = useState(false);
   useWakeLock(seat === "in");
@@ -49,8 +60,7 @@ export function RoomScreen({ config, code }: { config: WebConfig; code: string }
   const send = useCallback(
     async (action: Verb) => {
       try {
-        const { room } = await act(config, { ...action, code } as Action);
-        if (room) catchUp(room);
+        await ask({ ...action, code } as Action);
         return true;
       } catch (e) {
         // a phone that asks late lost nothing: the table already moved on
@@ -58,7 +68,7 @@ export function RoomScreen({ config, code }: { config: WebConfig; code: string }
         return false;
       }
     },
-    [config, code, catchUp],
+    [code, ask],
   );
 
   const table = useMemo<Table | null>(() => {
@@ -76,7 +86,7 @@ export function RoomScreen({ config, code }: { config: WebConfig; code: string }
     };
   }, [room, uid, players, myVote, send]);
 
-  if (seat === "out") return <Join config={config} code={code} />;
+  if (seat === "out") return <Join ask={ask} code={code} />;
   if (seat === "ended")
     return (
       <Notice title="La sala terminó" text="Gracias por jugar. Podés armar otra cuando quieras." />
@@ -138,7 +148,7 @@ export function RoomScreen({ config, code }: { config: WebConfig; code: string }
   );
 }
 
-function Join({ config, code }: { config: WebConfig; code: string }) {
+function Join({ ask, code }: { ask: Ask; code: string }) {
   const [stored, remember] = useStored("bancamos:name");
   const [typed, setTyped] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -157,8 +167,7 @@ function Join({ config, code }: { config: WebConfig; code: string }) {
           setError("");
           try {
             remember(cleanName(name));
-            await act(config, { type: "join", code, name });
-            // the seat listener takes it from here
+            await ask({ type: "join", code, name }); // brings the table, which replaces this screen
           } catch (err) {
             setError((err as Error).message);
             setBusy(false);

@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash, randomUUID } from "node:crypto";
 import { Timestamp, type Transaction } from "firebase-admin/firestore";
 import { DECK_IDS } from "@/domain/decks";
 import {
@@ -16,6 +17,7 @@ import {
   cleanName,
   nameKey,
 } from "@/domain/rules";
+import type { View } from "@/domain/actions";
 import type { Player, Room, Votes } from "@/domain/types";
 import { allCards, buildPile } from "./cards";
 import { BOT_NAMES, botLean, debugOn, isTestCard } from "./debug";
@@ -79,24 +81,33 @@ const newPlayer = (uid: string, name: string, color: number, expiresAt: Timestam
   expiresAt,
 });
 
-const randomCode = () =>
+/** The same seed always gives the same code. */
+const codeFrom = (seed: string) =>
   Array.from(
-    { length: CODE_LENGTH },
-    () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)],
+    createHash("sha256").update(seed).digest().subarray(0, CODE_LENGTH),
+    (byte) => CODE_LETTERS[byte % CODE_LETTERS.length],
   ).join("");
 
-export async function createRoom(uid: string, rawName: string, deckIds: string[]) {
+/** `key` names one tap on "create": a phone that asks again with it gets the same room back. */
+export async function createRoom(
+  uid: string,
+  rawName: string,
+  deckIds: string[],
+  key: string = randomUUID(),
+) {
   const name = validName(rawName);
   const decks = validDecks(deckIds);
   const now = Date.now();
   const expiresAt = Timestamp.fromMillis(now + ROOM_TTL_MS);
 
   for (let attempt = 0; attempt < 8; attempt++) {
-    const code = randomCode();
+    const code = codeFrom(`${uid}:${key}:${attempt}`);
     const created = await db.runTransaction(async (tx) => {
       // an expired room may still hold the code until TTL sweeps it: just try another one
-      if ((await tx.get(roomRef(code))).exists) return false;
-      const room: Stored<Room> = {
+      const taken = await tx.get(roomRef(code));
+      if (taken.exists) return taken.get("hostUid") === uid && taken.get("createKey") === key;
+      const room: Stored<Room> & { createKey: string } = {
+        createKey: key,
         code,
         hostUid: uid,
         phase: "lobby",
@@ -326,12 +337,18 @@ export async function reveal(code: string, seq: number) {
  * The room as its players may see it. Travels with the answer to "reveal", because a phone's live
  * connection can stall (iPhones do) and the table must move on anyway.
  */
-export async function look(uid: string, code: string): Promise<Room | null> {
-  const [roomSnap, seat] = await db.getAll(roomRef(code), playersRef(code).doc(uid));
-  if (seat!.get("status") !== "in") return null;
-  const room: Partial<Stored<Room>> = { ...readRoom(roomSnap!) };
+export async function look(uid: string, code: string): Promise<View> {
+  const [roomSnap, playersSnap] = await Promise.all([roomRef(code).get(), playersRef(code).get()]);
+  const room: Partial<Stored<Room>> & { createKey?: string } = { ...readRoom(roomSnap) };
   delete room.expiresAt;
-  return room as Room;
+  delete room.createKey;
+  const players = playersSnap.docs.map((d) => {
+    const player: Partial<Stored<Player>> = d.data();
+    delete player.expiresAt;
+    return player as Player;
+  });
+  if (!players.some((p) => p.uid === uid && p.status === "in")) return { room: null, players: [] };
+  return { room: room as Room, players };
 }
 
 /** Back to the lobby with the same people, names and decks. */

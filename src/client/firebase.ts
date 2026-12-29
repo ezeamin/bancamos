@@ -6,6 +6,7 @@ import {
   initializeAuth,
   signInAnonymously,
   type Auth,
+  type User,
 } from "firebase/auth";
 import {
   connectFirestoreEmulator,
@@ -23,10 +24,39 @@ export type WebConfig = {
   debug: boolean;
 };
 
+/**
+ * The sign-in library waits up to a minute for a connection that died, and has no setting for it.
+ * Its requests get a short limit here; `guest` and `act` ask again.
+ */
+const SIGN_IN_MS = 6000;
+function limitSignIn() {
+  const original = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (!/\/(identitytoolkit|securetoken)\.googleapis\.com\//.test(url)) {
+      return original(input, init);
+    }
+    return original(input, { ...init, signal: AbortSignal.timeout(SIGN_IN_MS) });
+  };
+}
+
+/** Runs it again when it fails, with a short pause. The last failure is thrown. */
+export async function retry<T>(times: number, run: () => Promise<T>): Promise<T> {
+  for (let left = times - 1; ; left--) {
+    try {
+      return await run();
+    } catch (e) {
+      if (left <= 0) throw e;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+}
+
 let client: { auth: Auth; db: Firestore } | null = null;
 
 export function firebase(config: WebConfig) {
   if (client) return client;
+  limitSignIn();
   const app = getApps()[0] ?? initializeApp(config);
   const auth = initializeAuth(app, { persistence: browserLocalPersistence });
   // Safari can hold back a streamed update until the next one arrives, which froze the table.
@@ -49,8 +79,12 @@ export async function reconnect(config: WebConfig) {
 }
 
 /** The guest identity: created silently once per browser. */
-export async function guest(config: WebConfig) {
+export function guest(config: WebConfig) {
   const { auth } = firebase(config);
-  await auth.authStateReady();
-  return auth.currentUser ?? (await signInAnonymously(auth)).user;
+  // one sign-in at a time: two at once would leave this phone with two identities
+  return (entering ??= (async () => {
+    await auth.authStateReady();
+    return auth.currentUser ?? (await retry(3, () => signInAnonymously(auth))).user;
+  })().finally(() => (entering = null)));
 }
+let entering: Promise<User> | null = null;

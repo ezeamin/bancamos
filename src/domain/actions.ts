@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isCode } from "./rules";
-import type { Room } from "./types";
+import type { Player, Room } from "./types";
 
 const code = z.string().refine(isCode, "code");
 const seq = z.number().int().min(0);
@@ -10,8 +10,9 @@ const uid = z.string().min(1).max(128);
 
 export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hello") }),
-  z.object({ type: z.literal("create"), name, decks }),
+  z.object({ type: z.literal("create"), name, decks, key: z.string().min(8).max(40).optional() }),
   z.object({ type: z.literal("join"), code, name }),
+  z.object({ type: z.literal("look"), code }),
   z.object({ type: z.literal("leave"), code }),
   z.object({ type: z.literal("kick"), code, uid }),
   z.object({ type: z.literal("decks"), code, decks }),
@@ -28,6 +29,8 @@ export const actionSchema = z.discriminatedUnion("type", [
 ]);
 
 export type Action = z.infer<typeof actionSchema>;
+/** The table as the server sees it. `room` is null for someone who is not sitting there. */
+export type View = { room: Room | null; players: Player[] };
 export type ActionResult =
-  | { ok: true; now: number; code?: string; room?: Room | null }
+  | ({ ok: true; now: number; code?: string } & Partial<View>)
   | { ok: false; now: number; error: string; message: string };
