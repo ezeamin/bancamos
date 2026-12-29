@@ -65,7 +65,7 @@ const validName = (raw: string) => {
 
 const validDecks = (ids: string[]) => {
   const decks = DECK_IDS.filter((id) => ids.includes(id));
-  if (!decks.length) throw new GameError("decks", "Elegí al menos un mazo.", 400);
+  if (!decks.length) throw new GameError("decks", "Elegí al menos una categoría.", 400);
   return decks;
 };
 

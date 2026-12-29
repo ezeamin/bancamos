@@ -67,7 +67,9 @@ export async function POST(request: Request) {
   try {
     const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
     uid = (await auth.verifyIdToken(token)).uid;
-  } catch {
+  } catch (e) {
+    // the reason only: never the token or who sent it
+    console.warn("sign-in refused", (e as { code?: string }).code ?? "unknown");
     return fail("auth", "Se cortó la sesión. Recargá la página.", 401);
   }
 

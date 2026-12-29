@@ -5,7 +5,7 @@ import { encode } from "uqr";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DeckPicker } from "@/components/ui/deck-picker";
-import { MiniNaipe } from "@/components/ui/naipe";
+import { inkStyle } from "@/components/ui/naipe";
 import { Sheet } from "@/components/ui/sheet";
 import { deckOf } from "@/domain/decks";
 import type { Table } from "./room";
@@ -78,19 +78,23 @@ export function Lobby({ table }: { table: Table }) {
           </AnimatePresence>
         </ul>
 
-        <div className="deck-line">
-          <span className="minis">
+        <section className="in-play" aria-labelledby="in-play">
+          <header>
+            <h2 id="in-play">Categorías</h2>
+            {isHost && (
+              <button type="button" className="link" onClick={() => setEditing(room.deckIds)}>
+                Cambiar
+              </button>
+            )}
+          </header>
+          <ul>
             {room.deckIds.map((id) => (
-              <MiniNaipe key={id} deckId={id} />
+              <li key={id} style={inkStyle(id)}>
+                {deckOf(id).name}
+              </li>
             ))}
-          </span>
-          <span>{room.deckIds.map((id) => deckOf(id).name).join(", ")}</span>
-          {isHost && (
-            <button type="button" className="link" onClick={() => setEditing(room.deckIds)}>
-              Cambiar
-            </button>
-          )}
-        </div>
+          </ul>
+        </section>
       </div>
 
       <div className="dock">
@@ -113,7 +117,7 @@ export function Lobby({ table }: { table: Table }) {
         )}
       </div>
 
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title="Mazos">
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title="Categorías">
         <DeckPicker value={editing ?? []} onChange={setEditing} />
         <Button
           disabled={!editing?.length}
@@ -123,7 +127,7 @@ export function Lobby({ table }: { table: Table }) {
             await send({ type: "decks", decks });
           }}
         >
-          Usar estos mazos
+          Usar estas categorías
         </Button>
       </Sheet>
     </main>

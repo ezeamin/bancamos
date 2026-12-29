@@ -131,7 +131,7 @@ export function Home({ config }: { config: WebConfig }) {
               Volver
             </button>
             <h2 className="wide">Armá la sala</h2>
-            <p className="lead tight">Elegí uno o varios mazos. Se mezclan entre sí.</p>
+            <p className="lead tight">Elegí las categorías. Se mezclan.</p>
             <DeckPicker value={decks} onChange={setDecks} />
             <div className="dock">
               <Button
@@ -139,7 +139,11 @@ export function Home({ config }: { config: WebConfig }) {
                 disabled={!decks.length}
                 onClick={() => enter({ type: "create", name, decks, key: newKey() })}
               >
-                {busy ? "Creando…" : "Crear sala"}
+                {busy
+                  ? "Creando…"
+                  : decks.length > 1
+                    ? `Crear sala con ${decks.length} categorías`
+                    : "Crear sala"}
               </Button>
               <p className="fine" role="status">
                 {error || "Cada partida son 10 cartas."}
