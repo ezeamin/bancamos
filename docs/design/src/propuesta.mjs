@@ -1,4 +1,4 @@
-import { BASE_CSS, DECK_INK, FONT_LINK, pinta, thumb } from "./base.mjs";
+import { BASE_CSS, DECK_INK, FONT_LINK, pinta } from "./base.mjs";
 import { PHONES } from "./pantallas.mjs";
 
 const phone = (i, w) =>

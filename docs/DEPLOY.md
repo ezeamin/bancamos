@@ -1,0 +1,52 @@
+# Deploy and infrastructure
+
+Region `us-east1`, project `bancamos`. Everything is sized for the free tier: Cloud Run scales from 0, Firestore, Artifact Registry with cleanup, and a USD 5 budget alert.
+
+## Day to day
+
+- Push to `main` → **Deploy**: CI, image, cards copied to Firestore, Cloud Run, smoke test.
+- Push to `main` touching `infra/**` or `firestore.rules` → **Infra**: waits for approval in the `production` environment, then plans and applies.
+- Pull requests only run CI. They never get cloud credentials.
+
+The deploy does not update security rules. If a change needs both, approve Infra too.
+
+## From scratch
+
+```bash
+export CLOUDSDK_CORE_ACCOUNT=<account> CLOUDSDK_CORE_PROJECT=bancamos
+scripts/bootstrap-gcp.sh                     # APIs, state bucket, budget
+cd infra
+cp terraform.tfvars.example terraform.tfvars
+export GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)"
+terraform init -backend-config="bucket=bancamos-tfstate"
+terraform apply
+```
+
+Let the GitHub Terraform account use the state bucket. Terraform does not manage this binding, because it would need permission over its own bucket's policy:
+
+```bash
+gcloud storage buckets add-iam-policy-binding gs://bancamos-tfstate \
+  --member="serviceAccount:$(terraform output -raw terraform_sa)" --role=roles/storage.objectAdmin
+```
+
+Then, in GitHub, create the `production` environment with a required reviewer and these repository variables. Both workflows stay inert until `WIF_PROVIDER` exists.
+
+| Variable         | Value                           |
+| ---------------- | ------------------------------- |
+| `GCP_PROJECT_ID` | `bancamos`                      |
+| `GCP_REGION`     | `us-east1`                      |
+| `SERVICE_NAME`   | `bancamos`                      |
+| `WIF_PROVIDER`   | terraform output `wif_provider` |
+| `DEPLOYER_SA`    | terraform output `deployer_sa`  |
+| `TERRAFORM_SA`   | terraform output `terraform_sa` |
+
+There are no secrets: GitHub signs in with Workload Identity Federation. The web API key is public by design and restricted to the app's addresses and the APIs it needs.
+
+## Roll back
+
+```bash
+gcloud run revisions list --service bancamos --region us-east1
+gcloud run services update-traffic bancamos --region us-east1 --to-revisions <revision>=100
+```
+
+The next deploy keeps that pin; go back to normal with `--to-latest`.

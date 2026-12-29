@@ -1,0 +1,8 @@
+onlyBuiltDependencies:
+  - esbuild
+  - protobufjs
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
+  - "@firebase/util"
+  - re2

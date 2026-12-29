@@ -1,0 +1,30 @@
+import { z } from "zod";
+import { isCode } from "./rules";
+
+const code = z.string().refine(isCode, "code");
+const seq = z.number().int().min(0);
+const decks = z.array(z.string().max(30)).min(1).max(12);
+const name = z.string().max(60);
+const uid = z.string().min(1).max(128);
+
+export const actionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("hello") }),
+  z.object({ type: z.literal("create"), name, decks }),
+  z.object({ type: z.literal("join"), code, name }),
+  z.object({ type: z.literal("leave"), code }),
+  z.object({ type: z.literal("kick"), code, uid }),
+  z.object({ type: z.literal("decks"), code, decks }),
+  z.object({ type: z.literal("start"), code, seq }),
+  z.object({ type: z.literal("next"), code, seq }),
+  z.object({ type: z.literal("skip"), code, seq }),
+  z.object({ type: z.literal("vote"), code, seq, value: z.boolean() }),
+  z.object({ type: z.literal("reveal"), code, seq }),
+  z.object({ type: z.literal("restart"), code }),
+  z.object({ type: z.literal("claim"), code }),
+  z.object({ type: z.literal("end"), code }),
+]);
+
+export type Action = z.infer<typeof actionSchema>;
+export type ActionResult =
+  | { ok: true; now: number; code?: string }
+  | { ok: false; now: number; error: string; message: string };

@@ -1,0 +1,11 @@
+import "server-only";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+
+export const projectId = process.env.GCP_PROJECT_ID ?? "demo-bancamos";
+
+const app = getApps()[0] ?? initializeApp({ projectId });
+
+export const db = getFirestore(app);
+export const auth = getAuth(app);

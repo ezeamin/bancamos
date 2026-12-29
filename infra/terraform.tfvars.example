@@ -1,0 +1,3 @@
+project_id  = "bancamos"
+region      = "us-east1"
+github_repo = "ezeamin/bancamos"

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call: # also run by deploy.yml on pushes to main
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      # the emulator jars are downloaded on first use: keep them between runs
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/firebase/emulators
+            ~/.cache/ms-playwright
+          key: tools-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm lint
+      - run: pnpm typecheck
+      # rules of the game, server against the Firestore emulator, security rules
+      - run: pnpm test:ci
+      - run: pnpm exec playwright install --with-deps chromium
+      # a whole game with three phones (also builds the app)
+      - run: pnpm e2e
+
+  terraform:
+    name: Terraform fmt + validate (no credentials)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
