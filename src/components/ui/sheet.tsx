@@ -20,7 +20,8 @@ export function Sheet({
   // Only when it opens: the table redraws every few seconds, and taking the focus again would
   // close the keyboard of whoever is typing in here.
   useEffect(() => {
-    if (open) panel.current?.focus();
+    // a field inside may have taken it already
+    if (open && !panel.current?.contains(document.activeElement)) panel.current?.focus();
   }, [open]);
   useEffect(() => {
     if (!open) return;

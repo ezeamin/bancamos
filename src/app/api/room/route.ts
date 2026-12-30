@@ -1,4 +1,5 @@
 import { actionSchema, type Action, type ActionResult, type View } from "@/domain/actions";
+import { checkAccess, requireAccess, requireUnlocked } from "@/server/access";
 import { GameError } from "@/server/errors";
 import { auth } from "@/server/firebase";
 import * as game from "@/server/game";
@@ -20,11 +21,16 @@ async function run(
   switch (a.type) {
     case "hello":
       return;
+    case "access":
+      limit(`access:${ip}`, 40, 60 * MINUTE);
+      return checkAccess(uid, a.pin);
     case "create":
+      await requireAccess(uid);
       limit(`create:${uid}`, 12, 10 * MINUTE);
       limit(`create:${ip}`, 30, 10 * MINUTE);
       return seated(uid, await game.createRoom(uid, a.name, a.decks, a.key, a.mode));
     case "join":
+      await requireUnlocked(uid);
       limit(`join:${uid}`, 20, MINUTE);
       limit(`join:${ip}`, 90, MINUTE);
       return seated(uid, await game.joinRoom(uid, a.code, a.name));

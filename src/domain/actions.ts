@@ -10,6 +10,7 @@ const uid = z.string().min(1).max(128);
 
 export const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hello") }),
+  z.object({ type: z.literal("access"), pin: z.string().max(10) }),
   z.object({
     type: z.literal("create"),
     name,

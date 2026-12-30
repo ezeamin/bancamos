@@ -59,6 +59,7 @@ resource "google_cloud_run_v2_service" "app" {
   lifecycle {
     ignore_changes = [
       template[0].containers[0].image,
+      template[0].containers[0].env, # deploy.yml adds ACCESS_CODE, which must stay out of the state
       template[0].labels,
       client,
       client_version,

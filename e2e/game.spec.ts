@@ -34,6 +34,8 @@ test("a whole game: join, vote, reveal, ten rounds, results and rematch", async 
   await caro.getByLabel("Tu nombre").fill("Caro");
   await shot(caro, "01-home", 900);
   await caro.getByRole("button", { name: "Crear sala" }).click();
+  await caro.getByLabel("Código de 4 dígitos").fill("0000");
+  await caro.getByRole("button", { name: "Continuar" }).click();
   await caro.getByRole("button", { name: "Clásico" }).click();
   await expect(caro.getByRole("checkbox")).toHaveCount(11);
   await shot(caro, "02-decks", 500);
@@ -138,6 +140,8 @@ test("test mode: one phone against simulated players", async ({ browser }) => {
   await expect(caro.getByText("Modo de prueba")).toBeVisible();
   await caro.getByLabel("Tu nombre").fill("Caro");
   await caro.getByRole("button", { name: "Crear sala" }).click();
+  await caro.getByLabel("Código de 4 dígitos").fill("0000");
+  await caro.getByRole("button", { name: "Continuar" }).click();
   await caro.getByRole("button", { name: "Clásico" }).click();
   await expect(caro.getByRole("checkbox")).toHaveCount(11);
   await caro.getByRole("button", { name: "Crear sala" }).click();
@@ -175,6 +179,8 @@ test("the table moves on when the live connection stalls, and it sounds", async 
   await caro.goto(DEBUG_URL);
   await caro.getByLabel("Tu nombre").fill("Caro");
   await caro.getByRole("button", { name: "Crear sala" }).click();
+  await caro.getByLabel("Código de 4 dígitos").fill("0000");
+  await caro.getByRole("button", { name: "Continuar" }).click();
   await caro.getByRole("button", { name: "Clásico" }).click();
   await expect(caro.getByRole("checkbox")).toHaveCount(11);
   await caro.getByRole("button", { name: "Crear sala" }).click();

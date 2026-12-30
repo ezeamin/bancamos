@@ -2,16 +2,17 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { act, newKey } from "@/client/api";
+import { ActionError, act, newKey } from "@/client/api";
 import type { WebConfig } from "@/client/firebase";
 import type { Seed } from "@/client/use-room";
 import { useStored } from "@/client/storage";
+import { AccessGate } from "@/components/ui/access-gate";
 import { Button } from "@/components/ui/button";
 import { DeckPicker } from "@/components/ui/deck-picker";
 import { ModePicker } from "@/components/ui/mode-picker";
 import { Naipe } from "@/components/ui/naipe";
 import { Sheet } from "@/components/ui/sheet";
-import { CODE_LENGTH, NAME_MAX, cleanName, normalizeCode } from "@/domain/rules";
+import { ACCESS_TTL_MS, CODE_LENGTH, NAME_MAX, cleanName, normalizeCode } from "@/domain/rules";
 import type { Mode } from "@/domain/types";
 import { RoomScreen } from "./room";
 
@@ -32,6 +33,9 @@ export function Home({ config }: { config: WebConfig }) {
   const [at, setAt] = useState<Step>("home");
   const [decks, setDecks] = useState(["la-banda", "polemica", "y-si", "muy-argento"]);
   const [mode, setMode] = useState<Mode>("classic");
+  const [asking, setAsking] = useState(false);
+  // only saves asking: the server has the last word when the room is created
+  const [allowedUntil, setAllowedUntil] = useStored("bancamos:access");
   const [choosing, setChoosing] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,10 +48,11 @@ export function Home({ config }: { config: WebConfig }) {
     setAt(next);
   };
 
-  const chooseMode = () => {
+  const startRoom = () => {
     if (!cleanName(name)) return setError("Escribí tu nombre para jugar.");
     setError("");
-    setChoosing(true);
+    if (Number(allowedUntil) > Date.now()) setChoosing(true);
+    else setAsking(true);
   };
 
   const enter = async (action: Parameters<typeof act>[1]) => {
@@ -63,6 +68,10 @@ export function Home({ config }: { config: WebConfig }) {
       window.history.pushState(null, "", `/sala/${room.code}`);
     } catch (e) {
       setError((e as Error).message);
+      if (e instanceof ActionError && e.code === "need-code") {
+        setAllowedUntil("");
+        setAsking(true);
+      }
     }
     setBusy(false);
   };
@@ -106,7 +115,7 @@ export function Home({ config }: { config: WebConfig }) {
               className="dock"
               onSubmit={(e) => {
                 e.preventDefault();
-                chooseMode();
+                startRoom();
               }}
             >
               <label className="field">
@@ -127,7 +136,7 @@ export function Home({ config }: { config: WebConfig }) {
                 <Button tone="white" onClick={() => go("code")}>
                   Unirme
                 </Button>
-                <Button onClick={chooseMode}>Crear sala</Button>
+                <Button onClick={startRoom}>Crear sala</Button>
               </div>
               <p className="fine" role="status">
                 {error}
@@ -209,6 +218,23 @@ export function Home({ config }: { config: WebConfig }) {
           </motion.form>
         )}
       </AnimatePresence>
+      <Sheet open={asking} onClose={() => setAsking(false)} title="Código de acceso" tall>
+        <AccessGate
+          onTry={async (typedPin) => {
+            try {
+              await act(config, { type: "access", pin: typedPin });
+            } catch (e) {
+              return (e as Error).message;
+            }
+            setAllowedUntil(String(Date.now() + ACCESS_TTL_MS));
+            setError("");
+            setAsking(false);
+            // asked again at the last step: the mode and the categories are already chosen
+            if (at === "home") setChoosing(true);
+            return "";
+          }}
+        />
+      </Sheet>
       <Sheet open={choosing} onClose={() => setChoosing(false)} title="¿Cómo juegan?">
         <ModePicker
           onPick={(picked) => {
