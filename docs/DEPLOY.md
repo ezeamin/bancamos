@@ -27,6 +27,8 @@ Firestore keeps private totals in the `stats` collection. See them in the consol
 GCP_PROJECT_ID=bancamos GOOGLE_OAUTH_ACCESS_TOKEN="$(gcloud auth print-access-token)" pnpm stats
 ```
 
+The `games` collection logs each game: start, end, host (name and IP address) and players' names. It is personal data: only the project's owner can read it, and it never expires by itself. Print it with `pnpm games` and the same two variables.
+
 Totals follow the text of the card: if you reword it, it starts again from zero.
 
 ## From scratch

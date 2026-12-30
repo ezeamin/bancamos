@@ -40,3 +40,5 @@ main().catch((e) => {
   console.error(e instanceof Error ? e.message : e);
   process.exit(1);
 });
+
+export {}; // a module of its own, apart from the other scripts

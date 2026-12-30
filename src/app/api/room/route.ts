@@ -43,7 +43,7 @@ async function run(
     case "start":
     case "next":
     case "skip":
-      return game.deal(uid, a.code, a.seq, a.type);
+      return game.deal(uid, a.code, a.seq, a.type, ip);
     case "vote":
       return game.vote(uid, a.code, a.seq, a.value);
     case "bot":
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     return reply({ ok: true, now: Date.now(), ...result });
   } catch (e) {
     if (e instanceof GameError) return fail(e.code, e.message, e.status);
-    // never log names, votes or codes
+    // names go only to the private log of games: never here, nor votes or codes
     console.error("room action failed", e instanceof Error ? e.message : "unknown");
     return fail("server", "Algo falló de nuestro lado. Probá de nuevo.", 500);
   }

@@ -25,6 +25,7 @@ import { allCards, buildPile, shuffle } from "./cards";
 import { BOT_NAMES, botLean, debugOn, isTestCard } from "./debug";
 import { GameError } from "./errors";
 import { db } from "./firebase";
+import { logJoin, logProgress, logStart } from "./games";
 import { countVotes } from "./stats";
 
 type Stored<T> = T & { expiresAt: Timestamp };
@@ -39,6 +40,10 @@ const pileRef = (code: string) => roomRef(code).collection("private").doc("pile"
 const phrasesRef = (code: string, uid: string) =>
   roomRef(code).collection("private").doc(`phrases-${uid}`);
 type Own = Record<string, { uid: string; text: string }>;
+
+/** The entry of the game being played, in the private log. */
+const gameIdOf = (pile: FirebaseFirestore.DocumentSnapshot) =>
+  (pile.get("gameId") as string | undefined) ?? "";
 
 const gone = () => new GameError("gone", "Esa sala no existe o ya terminó.", 404);
 const notSeated = () => new GameError("not-seated", "No estás en esta sala.", 403);
@@ -151,6 +156,8 @@ export async function joinRoom(uid: string, code: string, rawName: string) {
   const name = validName(rawName);
   return db.runTransaction(async (tx) => {
     const { room, players, seated } = await loadTable(tx, code);
+    const playing = room.phase === "voting" || room.phase === "reveal";
+    const pile = playing ? await tx.get(pileRef(code)) : null;
     const me = players.find((p) => p.uid === uid);
     if (me?.status === "kicked") {
       throw new GameError("kicked", "El anfitrión te sacó de esta sala.", 403);
@@ -169,6 +176,7 @@ export async function joinRoom(uid: string, code: string, rawName: string) {
       while (used.has(color)) color++;
       tx.create(playersRef(code).doc(uid), newPlayer(uid, name, color, room.expiresAt));
     }
+    if (pile) logJoin(tx, gameIdOf(pile), name);
     return { code };
   });
 }
@@ -271,6 +279,7 @@ export async function deal(
   code: string,
   from: number,
   mode: "start" | "next" | "skip",
+  ip = "",
 ) {
   const cards = await allCards();
   await db.runTransaction(async (tx) => {
@@ -288,6 +297,7 @@ export async function deal(
     const now = Date.now();
     if (mode === "next" && room.round >= ROUNDS) {
       tx.update(roomRef(code), { phase: "summary", updatedAt: now });
+      logProgress(tx, gameIdOf(pileSnap), { finished: true });
       return;
     }
 
@@ -320,14 +330,18 @@ export async function deal(
     const id = pile.shift()!;
     const written = own[id];
     const card: Card = written ? { id, deckId: OWN_DECK.id, text: written.text } : cards.get(id)!;
+    const round = mode === "skip" ? room.round : room.round + 1;
+    const gameId = mode === "start" ? logStart(tx, room, seated, ip) : gameIdOf(pileSnap);
+    if (mode !== "start") logProgress(tx, gameId, { rounds: round });
     tx.update(pileRef(code), {
       cards: pile,
       used: written ? used : [...used, id],
+      gameId,
       ...(custom && { own }),
     });
     tx.update(roomRef(code), {
       phase: "voting",
-      round: mode === "skip" ? room.round : room.round + 1,
+      round,
       seq: room.seq + 1,
       card,
       opensAt: now + DEAL_MS,
