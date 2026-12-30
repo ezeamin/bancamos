@@ -625,6 +625,18 @@ h1.code {
   margin-top: 12px;
 }
 
+/* --- access code --- */
+.gate {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.gate-help {
+  font-size: 17px;
+  line-height: 1.4;
+  color: #ffffffe0;
+}
+
 /* --- choosing the mode --- */
 .modes {
   display: grid;

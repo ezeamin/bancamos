@@ -57,6 +57,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Without it nobody could create a room
+      - name: Check the access code
+        run: |
+          if [[ ! "$ACCESS_CODE" =~ ^[0-9]{4}$ ]]; then
+            echo "::error::Set the ACCESS_CODE secret: 4 digits"
+            exit 1
+          fi
+        env:
+          ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
+
       - name: Copy the cards to Firestore
         run: pnpm seed
         env:
@@ -69,7 +79,9 @@ jobs:
           region: ${{ vars.GCP_REGION }}
           image: ${{ env.IMAGE }}
           # Test mode. Turn it off by deleting the variable and running this workflow again.
-          env_vars: DEBUG_GAME=${{ vars.DEBUG_GAME || 'false' }}
+          env_vars: |-
+            DEBUG_GAME=${{ vars.DEBUG_GAME || 'false' }}
+            ACCESS_CODE=${{ secrets.ACCESS_CODE }}
 
       - name: Smoke test
         run: curl -fsS --retry 5 --retry-delay 3 "${{ steps.deploy.outputs.url }}/api/health"

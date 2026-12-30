@@ -6,6 +6,7 @@ import { act, newKey } from "@/client/api";
 import type { WebConfig } from "@/client/firebase";
 import type { Seed } from "@/client/use-room";
 import { useStored } from "@/client/storage";
+import { AccessGate } from "@/components/ui/access-gate";
 import { Button } from "@/components/ui/button";
 import { DeckPicker } from "@/components/ui/deck-picker";
 import { ModePicker } from "@/components/ui/mode-picker";
@@ -32,6 +33,8 @@ export function Home({ config }: { config: WebConfig }) {
   const [at, setAt] = useState<Step>("home");
   const [decks, setDecks] = useState(["la-banda", "polemica", "y-si", "muy-argento"]);
   const [mode, setMode] = useState<Mode>("classic");
+  const [asking, setAsking] = useState(false);
+  const [pin, setPin] = useState("");
   const [choosing, setChoosing] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,10 +47,10 @@ export function Home({ config }: { config: WebConfig }) {
     setAt(next);
   };
 
-  const chooseMode = () => {
+  const askAccess = () => {
     if (!cleanName(name)) return setError("Escribí tu nombre para jugar.");
     setError("");
-    setChoosing(true);
+    setAsking(true);
   };
 
   const enter = async (action: Parameters<typeof act>[1]) => {
@@ -106,7 +109,7 @@ export function Home({ config }: { config: WebConfig }) {
               className="dock"
               onSubmit={(e) => {
                 e.preventDefault();
-                chooseMode();
+                askAccess();
               }}
             >
               <label className="field">
@@ -127,7 +130,7 @@ export function Home({ config }: { config: WebConfig }) {
                 <Button tone="white" onClick={() => go("code")}>
                   Unirme
                 </Button>
-                <Button onClick={chooseMode}>Crear sala</Button>
+                <Button onClick={askAccess}>Crear sala</Button>
               </div>
               <p className="fine" role="status">
                 {error}
@@ -152,7 +155,7 @@ export function Home({ config }: { config: WebConfig }) {
               <Button
                 busy={busy}
                 disabled={!decks.length}
-                onClick={() => enter({ type: "create", name, decks, mode, key: newKey() })}
+                onClick={() => enter({ type: "create", name, decks, mode, pin, key: newKey() })}
               >
                 {busy
                   ? "Creando…"
@@ -209,6 +212,21 @@ export function Home({ config }: { config: WebConfig }) {
           </motion.form>
         )}
       </AnimatePresence>
+      <Sheet open={asking} onClose={() => setAsking(false)} title="Código de acceso" tall>
+        <AccessGate
+          onTry={async (typedPin) => {
+            try {
+              await act(config, { type: "access", pin: typedPin });
+            } catch (e) {
+              return (e as Error).message;
+            }
+            setPin(typedPin);
+            setAsking(false);
+            setChoosing(true);
+            return "";
+          }}
+        />
+      </Sheet>
       <Sheet open={choosing} onClose={() => setChoosing(false)} title="¿Cómo juegan?">
         <ModePicker
           onPick={(picked) => {
