@@ -1,5 +1,6 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
+import { ACCESS_TTL_MS } from "@/domain/rules";
 import { GameError } from "./errors";
 import { db } from "./firebase";
 
@@ -18,7 +19,7 @@ const NEXT_LOCK_MS = 24 * HOUR;
 const FORGET_MS = 7 * 24 * HOUR;
 
 /** One per device (its guest identity). Phones cannot read or write it. */
-type Lock = { fails: number; until: number; at: number };
+type Lock = { fails: number; until: number; at: number; allowedUntil?: number };
 const lockRef = (uid: string) => db.collection("locks").doc(uid);
 
 const wait = (ms: number) => {
@@ -45,7 +46,17 @@ export async function requireUnlocked(uid: string) {
   if (until > Date.now()) throw locked(until - Date.now());
 }
 
-/** Checks the code. In a transaction, so guesses sent at the same time all count. */
+/** Lets through only a device that entered the code in the last days. */
+export async function requireAccess(uid: string) {
+  const lock = (await lockRef(uid).get()).data() as Lock | undefined;
+  const now = Date.now();
+  if (lock && lock.until > now) throw locked(lock.until - now);
+  if ((lock?.allowedUntil ?? 0) <= now) {
+    throw new GameError("need-code", "Ingresá el código de acceso para crear la sala.", 403);
+  }
+}
+
+/** Checks the code and, if right, remembers the device. In a transaction, so guesses sent at the same time all count. */
 export async function checkAccess(uid: string, pin: string) {
   const code = expected();
   if (!code) throw new GameError("closed", "El juego está cerrado por ahora.", 503);
@@ -54,7 +65,8 @@ export async function checkAccess(uid: string, pin: string) {
     const lock = (await tx.get(lockRef(uid))).data() as Lock | undefined;
     if (lock && lock.until > now) return locked(lock.until - now);
     if (same(pin, code)) {
-      if (lock) tx.delete(lockRef(uid));
+      const allowedUntil = now + ACCESS_TTL_MS;
+      tx.set(lockRef(uid), { fails: 0, at: now, until: 0, allowedUntil } satisfies Lock);
       return null;
     }
     const fails = (lock && now - lock.at < FORGET_MS ? lock.fails : 0) + 1;

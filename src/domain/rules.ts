@@ -11,6 +11,8 @@ export const CLAIM_AFTER_MS = 2 * 60_000;
 export const ROOM_TTL_MS = 12 * 60 * 60_000;
 /** Digits of the code the owner gives out to create rooms. */
 export const ACCESS_LENGTH = 4;
+/** How long a device can create rooms before it is asked for the code again. */
+export const ACCESS_TTL_MS = 5 * 24 * 60 * 60_000;
 export const NAME_MAX = 14;
 /** Cards each player writes in a custom game. */
 export const PHRASES = 2;

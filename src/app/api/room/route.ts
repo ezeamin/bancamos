@@ -1,5 +1,5 @@
 import { actionSchema, type Action, type ActionResult, type View } from "@/domain/actions";
-import { checkAccess, requireUnlocked } from "@/server/access";
+import { checkAccess, requireAccess, requireUnlocked } from "@/server/access";
 import { GameError } from "@/server/errors";
 import { auth } from "@/server/firebase";
 import * as game from "@/server/game";
@@ -25,8 +25,7 @@ async function run(
       limit(`access:${ip}`, 40, 60 * MINUTE);
       return checkAccess(uid, a.pin);
     case "create":
-      limit(`access:${ip}`, 40, 60 * MINUTE);
-      await checkAccess(uid, a.pin ?? "");
+      await requireAccess(uid);
       limit(`create:${uid}`, 12, 10 * MINUTE);
       limit(`create:${ip}`, 30, 10 * MINUTE);
       return seated(uid, await game.createRoom(uid, a.name, a.decks, a.key, a.mode));

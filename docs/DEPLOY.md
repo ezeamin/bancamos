@@ -61,7 +61,7 @@ Then, in GitHub, create the `production` environment, limited to the `main` bran
 | `DEPLOYER_SA`    | terraform output `deployer_sa`  |
 | `TERRAFORM_SA`   | terraform output `terraform_sa` |
 
-The only secret is `ACCESS_CODE`, the 4 digits that let someone create a room: `gh secret set ACCESS_CODE`, then run `deploy.yml` again. Five wrong tries lock a device for 2 hours, and every five more for a day; to free one, delete its document in the `locks` collection. For the rest, GitHub signs in with Workload Identity Federation. The web API key is public by design and restricted to the app's addresses and the APIs it needs.
+The only secret is `ACCESS_CODE`, the 4 digits that let someone create a room: `gh secret set ACCESS_CODE`, then run `deploy.yml` again. Five wrong tries lock a device for 2 hours, and every five more for a day; to free one, delete its document in the `locks` collection. A right code is remembered on that device for 5 days, even if the secret changes meanwhile; deleting `locks` makes everyone enter it again. For the rest, GitHub signs in with Workload Identity Federation. The web API key is public by design and restricted to the app's addresses and the APIs it needs.
 
 ## Roll back
 
