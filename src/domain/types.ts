@@ -8,8 +8,11 @@ export type Votes = Record<string, boolean>;
 /** `author`: only for a card written at the table, and only once its author owns up. */
 export type Round = { card: Card; votes: Votes; author?: string };
 
-/** "custom": the players write their own cards before starting. */
-export type Mode = "classic" | "custom";
+/**
+ * "custom": the players write their own cards before starting.
+ * "solo": one person reads the cards, with no lobby, clock, votes or results.
+ */
+export type Mode = "classic" | "custom" | "solo";
 
 export type Room = {
   code: string;

@@ -5,6 +5,7 @@ import { serverNow } from "@/client/api";
 import { voteBurst } from "@/client/fx";
 import { buzz, sound, unlockSound } from "@/client/sound";
 import { Avatar } from "@/components/ui/avatar";
+import { Dealt } from "@/components/ui/dealt";
 import { Naipe } from "@/components/ui/naipe";
 import { Thumb } from "@/components/ui/thumb";
 import { VoteBar } from "@/components/ui/vote-bar";
@@ -174,46 +175,27 @@ export function Voting({ table }: { table: Table }) {
 
       <TopBar table={table} right={<Clock left={left} />} />
 
-      <div className="table">
-        <AnimatePresence mode="popLayout">
-          <motion.div
-            key={room.seq}
-            className="deal"
-            initial={{ y: -620, rotate: -22, rotateY: 180 }}
-            animate={{ y: 0, rotate: 0, rotateY: 0 }}
-            exit={{ x: -460, rotate: -24, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 120, damping: 15 }}
-          >
-            <motion.div style={{ rotate, x }} className="lean">
-              <Naipe deckId={room.card!.deckId} text={room.card!.text}>
-                <AnimatePresence mode="popLayout">
-                  {mine !== null && (
-                    <motion.span
-                      key={String(mine)}
-                      className={`stamp wide ${mine ? "yes" : "no"}`}
-                      initial={{ scale: 3.2, opacity: 0, rotate: mine ? 14 : -26 }}
-                      animate={{ scale: 1, opacity: 1, rotate: mine ? -8 : -12 }}
-                      exit={{ scale: 0.4, opacity: 0 }}
-                      transition={{ type: "spring", stiffness: 520, damping: 19 }}
-                    >
-                      <Thumb down={!mine} />
-                      {mine ? "Banco" : "No banco"}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </Naipe>
-            </motion.div>
-            {/* Hidden halfway through the turn. Not with backface-visibility: Safari left it on top. */}
-            <motion.div
-              className="card-back"
-              aria-hidden
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 0 }}
-              transition={{ delay: 0.15, duration: 0.01 }}
-            />
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      <Dealt seq={room.seq}>
+        <motion.div style={{ rotate, x }} className="lean">
+          <Naipe deckId={room.card!.deckId} text={room.card!.text}>
+            <AnimatePresence mode="popLayout">
+              {mine !== null && (
+                <motion.span
+                  key={String(mine)}
+                  className={`stamp wide ${mine ? "yes" : "no"}`}
+                  initial={{ scale: 3.2, opacity: 0, rotate: mine ? 14 : -26 }}
+                  animate={{ scale: 1, opacity: 1, rotate: mine ? -8 : -12 }}
+                  exit={{ scale: 0.4, opacity: 0 }}
+                  transition={{ type: "spring", stiffness: 520, damping: 19 }}
+                >
+                  <Thumb down={!mine} />
+                  {mine ? "Banco" : "No banco"}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </Naipe>
+        </motion.div>
+      </Dealt>
 
       <div className="seats" aria-hidden>
         {seated.map((p) => {

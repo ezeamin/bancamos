@@ -15,7 +15,7 @@ export const actionSchema = z.discriminatedUnion("type", [
     name,
     decks,
     key: z.string().min(8).max(40).optional(),
-    mode: z.enum(["classic", "custom"]).optional(),
+    mode: z.enum(["classic", "custom", "solo"]).optional(),
   }),
   z.object({ type: z.literal("join"), code, name }),
   z.object({ type: z.literal("look"), code }),

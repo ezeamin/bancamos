@@ -17,6 +17,7 @@ export function Menu({
   onClose: () => void;
 }) {
   const { room, seated, isHost, uid, send } = table;
+  const solo = room.mode === "solo";
   const router = useRouter();
   const [muted, setMuted] = useStored("bancamos:muted");
   const [sure, setSure] = useState("");
@@ -39,40 +40,42 @@ export function Menu({
   const confirm = (key: string, run: () => void) => () => (sure === key ? run() : setSure(key));
 
   return (
-    <Sheet open={open} onClose={close} title={`Sala ${room.code}`}>
-      <ul className="menu-people">
-        {seated.map((p) => (
-          <li key={p.uid}>
-            <Avatar player={p} />
-            <span>
-              {p.name}
-              {p.uid === uid && " (vos)"}
-              <small>
-                {[p.uid === room.hostUid && "Anfitrión", !p.active && "Ausente"]
-                  .filter(Boolean)
-                  .join(", ")}
-              </small>
-            </span>
-            {isHost && p.uid !== uid && (
-              <button
-                type="button"
-                className="link"
-                onClick={confirm(p.uid, () => {
-                  setSure("");
-                  void send({ type: "kick", uid: p.uid });
-                })}
-              >
-                {sure === p.uid ? "¿Seguro?" : "Sacar"}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <Sheet open={open} onClose={close} title={solo ? "Tu partida" : `Sala ${room.code}`}>
+      {!solo && (
+        <ul className="menu-people">
+          {seated.map((p) => (
+            <li key={p.uid}>
+              <Avatar player={p} />
+              <span>
+                {p.name}
+                {p.uid === uid && " (vos)"}
+                <small>
+                  {[p.uid === room.hostUid && "Anfitrión", !p.active && "Ausente"]
+                    .filter(Boolean)
+                    .join(", ")}
+                </small>
+              </span>
+              {isHost && p.uid !== uid && (
+                <button
+                  type="button"
+                  className="link"
+                  onClick={confirm(p.uid, () => {
+                    setSure("");
+                    void send({ type: "kick", uid: p.uid });
+                  })}
+                >
+                  {sure === p.uid ? "¿Seguro?" : "Sacar"}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="menu-actions">
         <button type="button" onClick={toggleSound}>
           {muted === "1" ? "Activar sonidos" : "Silenciar sonidos"}
         </button>
-        {isHost && room.phase !== "lobby" && (
+        {isHost && !solo && room.phase !== "lobby" && (
           <button
             type="button"
             onClick={confirm("restart", () => {
@@ -89,9 +92,13 @@ export function Menu({
             if (await send({ type: "leave" })) router.push("/");
           })}
         >
-          {sure === "leave" ? "¿Seguro que te vas?" : "Salir de la sala"}
+          {sure === "leave"
+            ? "¿Seguro que te vas?"
+            : solo
+              ? "Salir de la partida"
+              : "Salir de la sala"}
         </button>
-        {isHost && (
+        {isHost && !solo && (
           <button
             type="button"
             className="danger"

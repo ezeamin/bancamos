@@ -137,7 +137,7 @@ export async function createRoom(
       };
       tx.create(roomRef(code), room);
       tx.create(playersRef(code).doc(uid), newPlayer(uid, name, 0, expiresAt));
-      if (debugOn()) {
+      if (debugOn() && mode !== "solo") {
         BOT_NAMES.forEach((bot, i) => {
           const id = `bot-${i + 1}`;
           const seat = { ...newPlayer(id, bot, i + 1, expiresAt), bot: true };
@@ -161,6 +161,9 @@ export async function joinRoom(uid: string, code: string, rawName: string) {
     const me = players.find((p) => p.uid === uid);
     if (me?.status === "kicked") {
       throw new GameError("kicked", "El anfitrión te sacó de esta sala.", 403);
+    }
+    if (room.mode === "solo" && me?.status !== "in") {
+      throw new GameError("solo", "Esa partida es de un solo jugador.");
     }
     if (me?.status !== "in" && seated.length >= MAX_PLAYERS) {
       throw new GameError("full", `La sala está llena: entran hasta ${MAX_PLAYERS}.`);
@@ -273,7 +276,10 @@ async function collectOwn(tx: Transaction, code: string, seated: Player[]): Prom
   return own;
 }
 
-/** Deals the next card. `from` is the card the host was looking at, so a double tap does nothing. */
+/**
+ * Deals the next card. `from` is the card the host was looking at, so a double tap does nothing.
+ * Resolves to the mode of the room.
+ */
 export async function deal(
   uid: string,
   code: string,
@@ -282,23 +288,29 @@ export async function deal(
   ip = "",
 ) {
   const cards = await allCards();
-  await db.runTransaction(async (tx) => {
+  return db.runTransaction(async (tx) => {
     const [{ room, seated }, pileSnap] = await Promise.all([
       loadTable(tx, code),
       tx.get(pileRef(code)),
     ]);
     requireHost(room, uid);
-    if (room.seq !== from) return;
-    const expected = { start: "lobby", next: "reveal", skip: "voting" }[mode];
-    if (room.phase !== expected) return;
-    if (mode === "start" && seated.length < MIN_PLAYERS) {
+    const solo = room.mode === "solo";
+    if (room.seq !== from) return room.mode;
+    // alone there is no reveal, and the next game starts right from the end of this one
+    const ready = solo
+      ? mode === "start"
+        ? room.phase === "lobby" || room.phase === "summary"
+        : room.phase === "voting"
+      : room.phase === { start: "lobby", next: "reveal", skip: "voting" }[mode];
+    if (!ready) return room.mode;
+    if (mode === "start" && !solo && seated.length < MIN_PLAYERS) {
       throw new GameError("alone", "Hacen falta al menos dos personas.");
     }
     const now = Date.now();
     if (mode === "next" && room.round >= ROUNDS) {
       tx.update(roomRef(code), { phase: "summary", updatedAt: now });
       logProgress(tx, gameIdOf(pileSnap), { finished: true });
-      return;
+      return room.mode;
     }
 
     const custom = room.mode === "custom";
@@ -313,7 +325,9 @@ export async function deal(
       pile = buildPile(cards.values(), room.deckIds, new Set(used));
       if (!pile.length) {
         // every card of these decks was played: start over, minus the ones from this game
-        used = room.history.map((r) => r.card.id);
+        used = solo
+          ? used.slice(used.length - (mode === "start" ? 0 : room.round))
+          : room.history.map((r) => r.card.id);
         pile = buildPile(cards.values(), room.deckIds, new Set(used));
       }
     }
@@ -330,7 +344,7 @@ export async function deal(
     const id = pile.shift()!;
     const written = own[id];
     const card: Card = written ? { id, deckId: OWN_DECK.id, text: written.text } : cards.get(id)!;
-    const round = mode === "skip" ? room.round : room.round + 1;
+    const round = mode === "start" ? 1 : mode === "skip" ? room.round : room.round + 1;
     const gameId = mode === "start" ? logStart(tx, room, seated, ip) : gameIdOf(pileSnap);
     if (mode !== "start") logProgress(tx, gameId, { rounds: round });
     tx.update(pileRef(code), {
@@ -348,6 +362,7 @@ export async function deal(
       deadline: now + DEAL_MS + VOTE_MS,
       updatedAt: now,
     });
+    return room.mode;
   });
 }
 
@@ -355,6 +370,7 @@ export async function vote(uid: string, code: string, seq: number, value: boolea
   const [roomSnap, playerSnap] = await db.getAll(roomRef(code), playersRef(code).doc(uid));
   const room = readRoom(roomSnap!);
   if (playerSnap!.get("status") !== "in") throw notSeated();
+  if (room.mode === "solo") throw new GameError("solo", "En esta partida no se vota.");
   if (room.phase !== "voting" || room.seq !== seq || Date.now() > room.deadline + GRACE_MS) {
     throw new GameError("late", "Se terminó el tiempo para esta carta.");
   }
@@ -397,7 +413,8 @@ async function revealIfEverybodyVoted(code: string, seq?: number) {
 export async function reveal(code: string, seq: number) {
   await db.runTransaction(async (tx) => {
     const room = readRoom(await tx.get(roomRef(code)));
-    if (room.phase !== "voting" || room.seq !== seq) return;
+    // alone nobody votes, so nothing is revealed nor counted in the stats
+    if (room.mode === "solo" || room.phase !== "voting" || room.seq !== seq) return;
     const [playersSnap, votesSnap] = await Promise.all([
       tx.get(playersRef(code)),
       tx.get(votesRef(code).where("seq", "==", seq)),

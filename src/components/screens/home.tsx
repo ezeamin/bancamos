@@ -32,6 +32,7 @@ export function Home({ config }: { config: WebConfig }) {
   const [at, setAt] = useState<Step>("home");
   const [decks, setDecks] = useState(["la-banda", "polemica", "y-si", "muy-argento"]);
   const [mode, setMode] = useState<Mode>("classic");
+  const solo = mode === "solo";
   const [choosing, setChoosing] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -141,7 +142,7 @@ export function Home({ config }: { config: WebConfig }) {
             <button type="button" className="back" onClick={() => go("home")}>
               Volver
             </button>
-            <h2 className="wide">Armá la sala</h2>
+            <h2 className="wide">{solo ? "Armá tu partida" : "Armá la sala"}</h2>
             <p className="lead tight">
               {mode === "custom"
                 ? "Elegí con qué completar si faltan frases."
@@ -155,10 +156,10 @@ export function Home({ config }: { config: WebConfig }) {
                 onClick={() => enter({ type: "create", name, decks, mode, key: newKey() })}
               >
                 {busy
-                  ? "Creando…"
-                  : decks.length > 1
-                    ? `Crear sala con ${decks.length} categorías`
-                    : "Crear sala"}
+                  ? solo
+                    ? "Mezclando…"
+                    : "Creando…"
+                  : `${solo ? "Empezar" : "Crear sala"}${decks.length > 1 ? ` con ${decks.length} categorías` : ""}`}
               </Button>
               <p className="fine" role="status">
                 {error || "Cada partida son 10 cartas."}

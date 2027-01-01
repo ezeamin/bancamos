@@ -10,6 +10,8 @@ type Value = {
 };
 type Page = { documents?: { fields: Record<string, Value> }[]; nextPageToken?: string };
 
+const MODES: Record<string, string> = { custom: "Personalizado", solo: "1 jugador" };
+
 const clock = new Intl.DateTimeFormat("es-AR", {
   dateStyle: "short",
   timeStyle: "short",
@@ -42,7 +44,7 @@ async function main() {
     minutos: Math.round((at(f, "endedAt").getTime() - at(f, "startedAt").getTime()) / 60_000),
     cartas: Number(f.rounds?.integerValue ?? 0),
     completa: f.finished?.booleanValue ? "sí" : "no",
-    modo: f.mode?.stringValue === "custom" ? "Personalizado" : "Clásico",
+    modo: MODES[f.mode?.stringValue ?? ""] ?? "Clásico",
     anfitrion: f.host?.mapValue?.fields.name?.stringValue ?? "",
     ip: f.host?.mapValue?.fields.ip?.stringValue ?? "",
     jugadores: (f.players?.arrayValue?.values ?? []).map((v) => v.stringValue).join(", "),

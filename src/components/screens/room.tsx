@@ -14,6 +14,7 @@ import type { Player, Room } from "@/domain/types";
 import { Lobby } from "./lobby";
 import { Menu } from "./menu";
 import { Reveal } from "./reveal";
+import { Solo } from "./solo";
 import { Summary } from "./summary";
 import { Voting } from "./voting";
 
@@ -124,10 +125,16 @@ export function RoomScreen({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
         >
-          {phase === "lobby" && <Lobby table={table} />}
-          {phase === "voting" && <Voting table={table} />}
-          {phase === "reveal" && <Reveal table={table} />}
-          {phase === "summary" && <Summary table={table} />}
+          {table.room.mode === "solo" ? (
+            <Solo table={table} />
+          ) : (
+            <>
+              {phase === "lobby" && <Lobby table={table} />}
+              {phase === "voting" && <Voting table={table} />}
+              {phase === "reveal" && <Reveal table={table} />}
+              {phase === "summary" && <Summary table={table} />}
+            </>
+          )}
         </motion.div>
       </AnimatePresence>
       <Menu table={table} open={menu} onClose={() => setMenu(false)} />

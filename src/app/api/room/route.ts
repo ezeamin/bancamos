@@ -20,10 +20,13 @@ async function run(
   switch (a.type) {
     case "hello":
       return;
-    case "create":
+    case "create": {
       limit(`create:${uid}`, 12, 10 * MINUTE);
       limit(`create:${ip}`, 30, 10 * MINUTE);
-      return seated(uid, await game.createRoom(uid, a.name, a.decks, a.key, a.mode));
+      const made = await game.createRoom(uid, a.name, a.decks, a.key, a.mode);
+      if (a.mode === "solo") await game.deal(uid, made.code, 0, "start", ip); // nobody to wait for
+      return seated(uid, made);
+    }
     case "join":
       limit(`join:${uid}`, 20, MINUTE);
       limit(`join:${ip}`, 90, MINUTE);
@@ -43,7 +46,9 @@ async function run(
     case "start":
     case "next":
     case "skip":
-      return game.deal(uid, a.code, a.seq, a.type, ip);
+      // alone there is no clock to notice a stalled live connection: the answer brings the card
+      if ((await game.deal(uid, a.code, a.seq, a.type, ip)) !== "solo") return;
+      return game.look(uid, a.code);
     case "vote":
       return game.vote(uid, a.code, a.seq, a.value);
     case "bot":
